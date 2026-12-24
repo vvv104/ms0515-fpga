@@ -395,10 +395,13 @@ The second printed board, `ns4-vvv104`, is gone.
        default 2026-11-20; the `.rbf` of the releases, made by
        `docs/baseline.md` §7):
        1. The kit: DE10-Nano with MiSTer's `sys/` of the submodule's
-          revision on its SD (Main, the menu), a USB hub with a keyboard,
-          HDMI to a monitor that takes 72 Hz (or `vsync_adjust` in the ini
-          for one that does not); the IO board only for a CRT.  `ms0515.rbf`
-          into `_Computer/`, ROM-B as the core's default, ROM-A by Load ROM.
+          revision on its SD (Main, the menu), a keyboard on the USB OTG
+          port (through a micro-USB OTG adapter or a hub), HDMI to any
+          monitor: with MiSTer's default `vsync_adjust=0` the scaler
+          sends its own mode; `vsync_adjust` 1 or 2 follows the core's
+          72 Hz, for a monitor that takes it.  The IO board only for a
+          CRT.  `ms0515.rbf` into `_Computer/`, ROM-B as the core's
+          default, ROM-A by Load ROM.
        2. Power-on with no diskette: the self-test's words «Электроника ...
           Тест ОЗУ ... Без дефектов ... Клавиатура готова», the keyboard's
           beep over HDMI's sound, then «НГМД не готов».  Time it: the
@@ -407,6 +410,11 @@ The second printed board, `ns4-vvv104`, is gone.
           menu's video info should say 72 Hz, 262 lines.  «Frame rate»
           in the core's menu gives 50 Hz (312 lines, 20 ms), the rate
           the kits' clock counts, and 60 Hz (260 lines).
+          **Done 2026-12-24** on a DE10-Nano without a keyboard
+          (`docs/baseline.md`, "On a DE10-Nano"): the self-test whole,
+          «Клавиатура готова» from the МС 7004 in the core, then «НГМД
+          не готов - ПУЛЬТОВЫЙ режим» and the console; the menu's video
+          info still to read.
        3. The picture: the border, the 640 x 200 text with its first column
           whole (the owner's board, D70.15 on GND - the menu's switch);
           flip the switch to «as drawn» and look at the first column of

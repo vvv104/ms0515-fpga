@@ -5,6 +5,48 @@ the result, where the result is kept.  Nothing counts as passing that is
 not in this file with its run.  The walk before it is kept below as
 history.
 
+## On a DE10-Nano, 2026-12-24
+
+The first run on hardware (`docs/plan.md` 7e, "The first hour", item 2).
+A Terasic DE10-Nano (P0496, SW10 as delivered, SW0-SW3 off), MiSTer
+from Mr. Fusion v2.10 on the kit's 32 GB microSD, `ms0515.rbf` of the
+release v1.0 (SHA-256 84da3d83...85cb7, built from the RTL of f88960c)
+started by `bootcore=` in `MiSTer.ini` - no USB keyboard yet, so the
+core's menu could not be opened; its defaults: ROM-B, 72 Hz, D70.15 on
+GND, the МС 7004 inside the core.  No diskette.  HDMI to an ordinary
+monitor with MiSTer's default `vsync_adjust=0` (the scaler's own output
+mode): a picture at once.
+
+Read off a phone's video of the screen, to 0.2 s, from the core's
+first frame:
+
+| Time | Screen |
+|---|---|
+| 0 | the white page: the core running |
+| 1.0 s | «Электроника», «Тест ОЗУ», «Без дефектов:» - main 56, extra 56, display 16 Кбайт - «Тест ПЗУ», «Тест процессора», «Без дефектов» |
+| 3.0 s | «Клавиатура готова» at the top: the МС 7004 model and its firmware answered the ROM |
+| 4.0 s | «НГМД не готов - ПУЛЬТОВЫЙ режим», flashing yellow and red, with a loud tone |
+| 9 s | the console: `172000` and `@` |
+
+So the whole self-test passes on hardware: every RAM, the processor,
+the keyboard (on the bench a stub answers instead, `docs/bench.md`),
+and with no diskette the ROM goes to its console, as the machine does.
+The keyboard's answer was not seen on the model with the МС 7004 in it;
+here it is.
+
+«Тест ПЗУ» has no «Без дефектов» under it, where the RAM and the
+processor have: the ROM has none to print.  Its strings (ROM-B's file
+from offset 034720 on) give the ROM test only «Дефект», on row 18, and the
+processor test both «Дефект» and «Без дефектов»; the emulator's screen
+is the same.
+
+Open from this run:
+
+1. The tone is loud: the core sends the speaker to HDMI at full scale.
+2. The video info in MiSTer's menu (72 Hz, 262 lines) is unread: it
+   needs a keyboard, as do the disk images and everything after item 2
+   of the first hour.
+
 ## The walk of 2026-11-18..19
 
 **Walked 2026-11-18..19** on commit f88960c (trees: `rtl` 3bdfc69,
