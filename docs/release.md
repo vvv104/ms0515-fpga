@@ -3,9 +3,11 @@
 The files attached to a release of this repository
 (https://github.com/vvv104/ms0515-fpga/releases), made from the commit
 its tag names, so they can be used without Quartus or KiCad.  How to
-make them again and publish a release is at the end.  Nothing here has
-been on real hardware yet: the core met timing and runs the systems on
-the model, and the boards pass their checks (`docs/baseline.md`).
+make them again and publish a release is at the end.  The core met
+timing and runs the systems on the model; on a DE10-Nano it has passed
+the ROM's self-test (2026-12-24), the systems on hardware are still to
+come.  The printed boards pass their checks and have not been built
+(`docs/baseline.md`).
 
 | File | What it is |
 |---|---|
@@ -17,16 +19,22 @@ the model, and the boards pass their checks (`docs/baseline.md`).
 
 ## The core: `ms0515.rbf`
 
-1. A DE10-Nano with MiSTer on its SD card, a USB keyboard, HDMI to a
-   monitor that takes 72 Hz (or `vsync_adjust` in MiSTer's ini for one
-   that does not).
-2. Copy `ms0515.rbf` into the SD card's `_Computer/` folder and choose
-   MS0515 from MiSTer's menu.
+1. A DE10-Nano with MiSTer on its SD card (Mr. Fusion writes it), a USB
+   keyboard on the board's USB OTG port through a micro-USB OTG adapter
+   or a hub, HDMI to any monitor: MiSTer's default `vsync_adjust=0`
+   sends its scaler's own mode; with 1 or 2 it follows the core's 72 Hz,
+   for a monitor that takes it.
+2. Copy `ms0515.rbf` into the SD card's `_Computer/` folder and the
+   diskette images into `games/MS0515/`, then choose MS0515 from
+   MiSTer's menu.
 3. Power-on with no diskette shows the ROM's self-test, «Клавиатура
-   готова», then «НГМД не готов».
+   готова», then «НГМД не готов - ПУЛЬТОВЫЙ режим» and the ROM's
+   console, `172000` and `@` (on a DE10-Nano 2026-12-24:
+   `docs/baseline.md`).
 4. In the core's menu (F12):
-   - *Drive 0* - an MS 0515 diskette image (`.dsk`; the emulator's
-     repository https://github.com/vvv104/ms0515 has some), and
+   - *Drive 0* - an MS 0515 diskette image (`.dsk`; the bootable
+     diskettes are the releases of
+     https://github.com/vvv104/ms0515-software), and
      *Disk layout* to match it (Omega, vvv, FDZ);
    - *Load ROM* - the core starts with ROM-B (the Omega kit);
      ОСА and Rodionov's system want ROM-A, `firmware/ms0515-roma.rom`;
