@@ -165,9 +165,12 @@ module emu
     assign VGA_DE = !(hblank_video | vblank_video);
 
     // the machine's speaker (D93 to XP7: low drives the coil) and the
-    // МС 7004's bell (its D2.3 and the piezo BA1), two square waves summed
+    // МС 7004's bell (its D2.3 and the piezo BA1), two square waves summed.
+    // Square waves come out as they are, not softened by a cone or a
+    // piezo, so they sit low: -24 dBFS at most together (a speaker three
+    // times the bell, a choice - no level of either is documented).
     assign AUDIO_S = 1'b1;
-    assign AUDIO_L = (speaker ? -16'sh1800 : 16'sh1800) + (kbd_bell ? 16'sh0800 : -16'sh0800);
+    assign AUDIO_L = (speaker ? -16'sh0600 : 16'sh0600) + (kbd_bell ? 16'sh0200 : -16'sh0200);
     assign AUDIO_R = AUDIO_L;
 
     assign LED_USER = sd_rd | sd_wr;
