@@ -34,12 +34,16 @@ and with no diskette the ROM goes to its console, as the machine does.
 The keyboard's answer was not seen on the model with the МС 7004 in it;
 here it is.
 
+«Тест ПЗУ» has no «Без дефектов» under it, where the RAM and the
+processor have: the ROM has none to print.  Its strings (ROM-B's file
+from offset 034720 on) give the ROM test only «Дефект», on row 18, and the
+processor test both «Дефект» and «Без дефектов»; the emulator's screen
+is the same.
+
 Open from this run:
 
-1. «Тест ПЗУ» shows no «Без дефектов» after it, where the RAM and the
-   processor do: to be held against the emulator's screen of ROM-B.
-2. The tone is loud: the core sends the speaker to HDMI at full scale.
-3. The video info in MiSTer's menu (72 Hz, 262 lines) is unread: it
+1. The tone is loud: the core sends the speaker to HDMI at full scale.
+2. The video info in MiSTer's menu (72 Hz, 262 lines) is unread: it
    needs a keyboard, as do the disk images and everything after item 2
    of the first hour.
 
