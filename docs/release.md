@@ -61,8 +61,9 @@ come.  The printed boards pass their checks and have not been built
    "What to order"; the module is 4 layers, GND and +5 V inside.  The
    fab's own viewer shows the outline and layer count to check against.
 3. Before ordering: `docs/pcb/fab.md`, "Before ordering", the parts to
-   hold against the footprints; the module's DRC still has 33 courtyard
-   errors from the photos' placement, to be checked against the photos.
+   hold against the footprints; the module's DRC has 33 courtyard
+   errors, each where the original's parts stand on its photos
+   (`docs/baseline.md`, open item 4).
 4. Soldering: the assembly PDF shows each part's place and name; the
    parts the standard build leaves out are crossed out, and the hand
    changes (W1, R81, the lifted pins) are in `docs/pcb/fab.md`,
