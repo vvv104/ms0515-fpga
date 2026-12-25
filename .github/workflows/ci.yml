@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 30
     env:
       # the emulator whose core is the reference model: the commit the
-      # FPGA's main was last walked with (docs/baseline.md)
-      EMULATOR_COMMIT: 55343382daa7a32363708d0d9a6f928a49928744
+      # FPGA was last walked with (docs/baseline.md: its CPU branch, merged)
+      EMULATOR_COMMIT: 3db74282554e017c97afbfb48c39b65d7e8fc86f
     defaults:
       run:
         working-directory: fpga
