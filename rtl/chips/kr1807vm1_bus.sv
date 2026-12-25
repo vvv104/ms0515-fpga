@@ -35,7 +35,7 @@ module kr1807vm1_bus #(
     output logic [15:0] dal_out,
     output logic [15:0] dal_oe,
     input  logic [7:0]  ai_in,
-    input  logic        ready_n,        // READY: a falling edge asks for one slip
+    input  logic        ready_n,        // READY: low holds the access (see slip_due)
     output logic        ras_n, cas_n, pi, cout, sel0, sel1, rwhb, rwlb,
     output logic        rw_oe           // R/-WHB, R/-WLB driven (not during a DMA grant)
 );
@@ -50,11 +50,19 @@ module kr1807vm1_bus #(
     logic [15:0] drive;                 // DAL driven, before -BCLR lets them go
     logic [3:0]  ras_wait;              // master ticks left to -RAS rising
     logic [3:0]  pi_wait;               // master ticks left to PI falling
-    logic [2:0]  slips;                 // READY slips asked for and not yet taken
+    // READY (the die): low at any moment while -RAS is low asks for a slip
+    // at the access's next decision (`pend`); a decision that slips with
+    // READY low over the whole T before it (`held`) asks for one more
+    // (`cont`).  So READY held low holds the access, a microcycle a slip.
+    logic        pend, held, cont;
+    logic        ready_fell;            // READY falling at this tick, -RAS low
+    logic        slip_due;
     logic        cout_div;              // COUT in constant mode: fosc/2
     logic        cout_on;               // COUT in pulse mode
 
     assign rise   = xtl && !xtl_was;
+    assign ready_fell = !ras_n && !ready_n && ready_was;
+    assign slip_due   = pend || cont || ready_fell;
     assign fall   = !xtl && xtl_was;
     assign phase  = rise && run;
     assign cout   = cout_pulse ? cout_on : cout_div;
@@ -77,11 +85,12 @@ module kr1807vm1_bus #(
         ai_valid     <= 1'b0;
         vector_valid <= 1'b0;
         timers();
-        // a READY falling edge while -RAS is low asks for a slip
-        if (!ras_n && !ready_n && ready_was && slips != 3'd7)
-            slips <= slips + 3'd1;
+        if (ready_fell)
+            pend <= 1'b1;
+        if (ready_n)
+            held <= 1'b0;
         if (!run) begin
-            half <= '0; halves <= '0; kind <= BUS_NOP; slips <= '0;
+            half <= '0; halves <= '0; kind <= BUS_NOP; pend <= 1'b0; held <= 1'b0; cont <= 1'b0;
             ras_n <= 1'b1; cas_n <= 1'b1; pi <= 1'b0; cout_on <= 1'b0;
             sel0 <= 1'b0; sel1 <= 1'b0; rwhb <= 1'b1; rwlb <= 1'b1; rw_oe <= 1'b1;
             drive <= '0; ras_wait <= '0; pi_wait <= '0; cout_div <= 1'b0;
@@ -178,14 +187,22 @@ module kr1807vm1_bus #(
     task automatic ras_falls();
         if (ras_n) begin
             ras_n <= 1'b0;
-            slips <= !ready_n ? 3'd1 : 3'd0;
+            pend <= !ready_n;
+            cont <= 1'b0;
         end
+    endtask
+
+    // the start of the T before a decision
+    task automatic last_t();
+        held <= !ready_n;
     endtask
 
     // A slip at half `from`: one more microcycle (3T) before it, replaying
     // the halves from `to` (COUT pulses again; the other edges are repeats).
+    // A READY fall at the decision itself is this one's.
     task automatic slip(input logic [4:0] to);
-        slips   <= slips - 3'd1;
+        pend    <= 1'b0;
+        cont    <= held && !ready_n;
         half    <= to;
         cout_on <= 1'b0;
     endtask
@@ -206,9 +223,9 @@ module kr1807vm1_bus #(
                     drive <= '0;
             end
             5'd7: begin pi <= 1'b1; sel0 <= 1'b0; end
-            5'd8: cout_on <= 1'b1;
+            5'd8: begin cout_on <= 1'b1; last_t(); end
             5'd10:
-                if (slips != 0)
+                if (slip_due)
                     slip(5'd5);
                 else begin
                     cout_on <= 1'b0;
@@ -246,9 +263,10 @@ module kr1807vm1_bus #(
         case (h)
             5'd2: ras_falls();
             5'd4: cout_on <= 1'b1;
+            5'd5: last_t();
             5'd6: cout_on <= 1'b0;
             5'd7:
-                if (slips != 0)
+                if (slip_due)
                     slip(5'd2);
                 else begin
                     sel1         <= 1'b0;
@@ -267,9 +285,9 @@ module kr1807vm1_bus #(
             5'd6: cout_on <= 1'b0;
             5'd9: cas_n <= 1'b0;
             5'd11: pi <= 1'b1;
-            5'd12: cout_on <= 1'b1;
+            5'd12: begin cout_on <= 1'b1; last_t(); end
             5'd14:
-                if (slips != 0)
+                if (slip_due)
                     slip(5'd9);
                 else begin
                     cout_on  <= 1'b0;
