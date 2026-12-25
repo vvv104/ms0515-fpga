@@ -433,7 +433,8 @@ The second printed board, `ns4-vvv104`, is gone.
           and the image read back on the host with `ms0515-disk dir`;
           Saboteur 2's load timed against the 20 s (a block a turn).
        8. What the model never ran long enough for: an hour at the
-          prompt, the RAM disk (the module is 6a, not in the core yet), a
+          prompt, the RAM disk (the module is in the core, the menu's *RAM
+          disk module*), a
           game played through, and anything that looks wrong noted with
           the frame it happened in - the bench can run the same seconds.
    No SDRAM board is needed while the machine's memory fits the block
