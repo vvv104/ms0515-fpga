@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.25)
+cmake_minimum_required(VERSION 3.25...3.31)
 project(ms0515_fpga LANGUAGES C CXX)
 
 # The language standards are declared here once; every target inherits
