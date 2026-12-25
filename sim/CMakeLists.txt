@@ -9,6 +9,15 @@ set(MS0515_CHIPS "${PROJECT_SOURCE_DIR}/rtl/chips")
 # the packages of КР1807ВМ1, in the order they import each other
 set(MS0515_CPU_PACKAGES "${MS0515_CHIPS}/kr1807vm1_pkg.sv" "${MS0515_CHIPS}/kr1807vm1_steps_pkg.sv")
 
+# The models' run-once code (construction, the initial settle: Verilator's
+# __Slow files) unoptimised - gcc takes an hour over the whole machine's
+# constructor at -O2, and it runs once.
+if(MSVC)
+    set(MS0515_OPT_SLOW /Od)
+else()
+    set(MS0515_OPT_SLOW -O0)
+endif()
+
 # ms0515_model(<library> <top source> <top module> [PACKAGES ...] [ARGS ...]):
 # a verilated model as its own library.  Verilator finds the modules the top
 # uses in rtl/chips by their names (-y); the packages it imports are given,
@@ -24,7 +33,8 @@ function(ms0515_model library source top)
         SOURCES ${M_PACKAGES} "${source}"
         TOP_MODULE ${top}
         PREFIX ${library}
-        VERILATOR_ARGS --language ${MS0515_SV_LANGUAGE} -Wall -y "${MS0515_CHIPS}" ${M_ARGS})
+        VERILATOR_ARGS --language ${MS0515_SV_LANGUAGE} -Wall -y "${MS0515_CHIPS}" ${M_ARGS}
+        OPT_SLOW ${MS0515_OPT_SLOW})
 endfunction()
 
 # ms0515_test(<name> <source> <libraries...>)
@@ -186,14 +196,22 @@ ms0515_test(test_dram_watch board/test_dram_watch.cpp Vns4)
 # the board model's speed (not a test): sim/board/bench_board.cpp
 add_executable(bench_board board/bench_board.cpp)
 target_link_libraries(bench_board PRIVATE Vns4)
+ms0515_strict(bench_board)
 
 # run_board: the board for a stretch of machine time - fetches against the
 # emulator, frames off the video DAC's inputs (not a test)
 add_executable(run_board board/run_board.cpp)
 target_link_libraries(run_board PRIVATE Vns4 Vmc5305 ms0515_core)
 target_compile_definitions(run_board PRIVATE MS0515_FIRMWARE_DIR="${PROJECT_SOURCE_DIR}/firmware")
+ms0515_strict(run_board)
 # run_board_ext: the same with the memory expansion module on XS1 (plan 6a)
 add_executable(run_board_ext board/run_board.cpp)
 target_link_libraries(run_board_ext PRIVATE Vns4_ext Vmc5305 ms0515_core)
 target_compile_definitions(run_board_ext PRIVATE MS0515_BOARD_EXT
                            MS0515_FIRMWARE_DIR="${PROJECT_SOURCE_DIR}/firmware")
+ms0515_strict(run_board_ext)
+
+# Tests of many minutes each (docs/map.md, step 4): CI leaves them out
+# (ctest -LE slow) and runs a few of their cases instead (tools/slow_cases.py).
+set_tests_properties(test_machine test_mc5305 test_parts test_board test_ms7004 test_exdisk
+                     PROPERTIES LABELS slow)
