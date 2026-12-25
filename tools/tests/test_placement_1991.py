@@ -17,10 +17,14 @@ def rows():
     return list(nl.rows(os.path.join(NET, "placement-1991.csv")))
 
 
+COPPER = os.path.join(NET, "copper.json")
+
+
+@unittest.skipUnless(os.path.exists(COPPER), "no netlist/copper.json (tools/copper.py, from $MS0515_DATA)")
 class Placement(unittest.TestCase):
     def setUp(self):
         self.rows = rows()
-        self.holes = json.load(open(os.path.join(NET, "copper.json"), encoding="utf-8"))["pads"]
+        self.holes = json.load(open(COPPER, encoding="utf-8"))["pads"]
 
     def test_a_pad_on_a_hole_stands_at_the_hole(self):
         for r in self.rows:
