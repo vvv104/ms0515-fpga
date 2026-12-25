@@ -1139,24 +1139,54 @@ settles:
   is held against has no module, so the run parts from it at the first
   access to the module (`diverged=1`); what is checked is the monitor's
   own answers on the screen.
-- **Open, not the module's: streaks at max in the colour picture.**  At
-  the max corner the opening squares of BIRDS carry thin horizontal
-  streaks and spill a few pixels past the right of the field; at typ and
-  min they do not.  The same streaks are on the run without the module
-  (`build/games3/birds-max`, 2026-11-06, against `birds-typ`), so they
-  come from НС4 at max, not from the module; not traced yet.
-- **Open: the module's data lines see two drivers after a read.**  In the
-  same run (`test_exdisk.cpp`, the module in, the green wire on) the
-  module's own data lines `ДК00`..`ДК07` have two drivers on for longer
-  than a bus handover (more than 3 ticks) again and again - 229 376
-  ticks in all - each time with `-RAS` already high and a bank's `-CAS`
-  still low: the RAM chips' DO, which `-CAS` alone holds on (as
-  КР565РУ7's sheet has it, `kr565ru7.sv`), and another of the module's
-  drivers on those lines; which one is not traced yet.  It does not
-  spoil a byte - the pages come back right - and it does not reach НС4's
-  bus: `МК00`..`МК07` show no such fight while the module is in with
-  the wire, nor while it is taken out.  Without the wire they do, where
-  НС4's registers and the module answer at once.
+- **Not the module's: streaks at max in the colour picture - the
+  video's lost requests** (traced 2026-12-25).  At the max corner the
+  opening squares of BIRDS carry thin horizontal streaks and spill a few
+  pixels past the right of the field; at typ and min they do not.  The
+  same streaks are on the run without the module (`build/games3/
+  birds-max`, 2026-11-06, against `birds-typ`), so they come from НС4 at
+  max.  They are the lost requests of `docs/timing.md` ("The video's
+  request at max"): a lost request leaves D51, D57 with the word before,
+  and in the max frames 2597 of the 2708 words that differ from their
+  cell equal the word on their left (typ 1 of 40, min 1 of 102); the
+  spill is the first word past the field repeating the last.  The run's
+  log has 294 886 requests lost and twice that many loads of a word
+  loaded before.  After the first 0.2 s every loss is one case: the
+  request comes as the processor takes the memory (РАЗР ОЗУ L falls the
+  tick ТРВЗУ rises, so АРБ waits out the processor's 74 ticks), and
+  АРБ to ЧТ ВЗУ takes 47 ticks at max against 41 at typ; D98.1's reset
+  ends 131 ticks after СТРОБ, 3 past the next one (at typ 104, 24 to
+  spare).  It hinges on D47 (ТМ2, 32.5 ns at max): Omega's boot on the
+  max board with D47 alone at its typical delay loses no request after
+  power-on (9734 lost in 1.6 s otherwise); with D15 and D31 at typ
+  (where РАЗР ОЗУ L lets go) none either.  The owner's board carries
+  КР1533ТМ2 at D47 (`netlist/fitted.csv`; 17 ns at most, delays.csv),
+  and КР1533 at D43, D15, D31 too; the generated board takes К555's
+  maximums there, `netlist/fitted-1991.csv` having no row for them (what
+  the 1991 run carries at D47 is not read).  The variant boards and their
+  runs: `build/streaks` (not kept).
+- **The module's data lines see two drivers after a read: the circuit's
+  own** (traced 2026-12-25).  In the same run (`test_exdisk.cpp`, the
+  module in, the green wire on) the module's own data lines
+  `ДК00`..`ДК07` have two drivers on for longer than a bus handover
+  (more than 3 ticks) again and again - 229 376 ticks in all, 4096 times
+  a line, 7 ticks each.  They are a bank's RAM chips' DO, which `-CAS`
+  holds on (`kr565ru7.sv`), and D6 (К555АП6), the buffer between НС4's
+  bus and the module's: its direction (pin 1) is `ДЧТ`, its enable
+  (pin 19) `ОБМЕН` (D12.8, the address decoded, no strobe) - as the
+  plant's tables join them (`docs/ext/l2_1.doc.txt` of `$MS0515_DATA`).
+  So when the read strobe ends D6 turns back towards the module's lines
+  while the RAM still drives them.  One time at typ, from `ДЧТ` rising:
+  D6's B outputs on at +25 ns, `-RAS` up at +50, `-CAS` up at +58,
+  `ОБМЕН` up at +92, D6 off at +108.  The fight starts before `-RAS`
+  goes up (the count's threshold of 3 ticks made it look after).  By the
+  documents a real module does the same: even with no output hold after
+  `-CAS` (К565РУ7's sheet gives at most 70 ns for the Г grade, no least)
+  the two overlap from +25 to +58 ns.  No byte is spoilt - the pages come
+  back right - and it does not reach НС4's bus: `МК00`..`МК07` show no
+  such fight while the module is in with the wire, nor while it is taken
+  out.  Without the wire they do, where НС4's registers and the module
+  answer at once.  Not a model fault: nothing to change.
 
 ### The module in the MiSTer core (plan 6a step 4, 2026-11-15)
 

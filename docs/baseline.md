@@ -205,18 +205,33 @@ board, decided 2026-11-15 (item 1 here).  What is open now, against
 2. Omega's EX.SYS on the core (plan 6a step 4, "Next").
 3. Which КР565РУ7 is which on the module (plan 6a step 5): only a real
    board, buzzed out or with the chips off, tells.
-4. The module's 33 courtyard errors (step 8): to be held against the
-   photos place by place before a board is ordered.
-5. Streaks at max in BIRDS' colour picture (`docs/findings.md`, the
-   module on the model): seen again here; not traced.
-6. Two drivers on the module's data lines after a read
-   (`docs/findings.md`): not traced.
+4. The module's 33 courtyard errors (step 8): held against the photos
+   place by place, 2026-12-25 - closed.  Every one is where the original's
+   parts stand (`$MS0515_DATA/photos/module-holes/work/board_front.png`,
+   10 px a mm): the К10-17 capacitors C13..C30 against the КР565РУ7's
+   ends (the drawn bodies overlap 0.03..0.5 mm, C24 on D29 1.2 mm; on
+   the photos they touch or lean on the chips); the С1-4 resistors
+   standing, R3 and R11 side by side 2.2 mm apart, R13 at D16's end, R14
+   between D19, D20, C15 and C16; C1 lying over R27.  Nothing to move;
+   C1 is bent over R27 at assembly as on the original.
+5. Streaks at max in BIRDS' colour picture: traced 2026-12-25 - the
+   video's lost requests of `docs/timing.md`, hinging on D47 at its
+   К555 maximum where the owner's board has КР1533ТМ2
+   (`docs/findings.md`) - closed as a finding; whether the КР1533 of the
+   owner's board go into the delays is the owner's (item 9).
+6. Two drivers on the module's data lines after a read: traced
+   2026-12-25 - D6 (К555АП6) turning back on `ДЧТ` while `-CAS` still
+   holds the RAM's DO, the circuit's own (`docs/findings.md`) - closed.
 7. The core on a DE10-Nano (plan 7e): whoever has one.
-8. The module run's diskette and keys are in `build/` only: the run
-   cannot be made from a clean checkout.
+8. The module run's diskette and keys: made again from a clean checkout
+   since 2026-12-25 - the diskette by `tools/games_disk.py --omega`,
+   byte for byte the runs' (its test pins the SHA-256), the keys kept
+   as `sim/board/ext-omega.keys` - closed.
 9. The owner's to decide: whether `netlist/ext/copper.csv` (the photos'
    copper, not laid) stays; whether НС4's dangling 1991 copper is
-   trimmed.
+   trimmed; whether the board takes the КР1533 delays of the owner's
+   board at D47 (and D43, D15, D31) - fitted-1991.csv has only the 1991
+   boards' readings.
 
 ## The walk of 2026-11-05..06, kept as history
 

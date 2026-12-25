@@ -41,6 +41,8 @@ class Ms0515FpgaRecipe(ConanFile):
     def generate(self):
         CMakeDeps(self).generate()
         tc = CMakeToolchain(self, generator="Ninja")
+        # the C++ standard is CMakeLists.txt's alone, not the profile's
+        tc.blocks.remove("cppstd")
         verilator = self.dependencies.build["verilator"].package_folder
         tc.cache_variables["verilator_DIR"] = verilator.replace("\\", "/")
         if self.options.corner != "typ":
