@@ -1145,18 +1145,28 @@ settles:
   min they do not.  The same streaks are on the run without the module
   (`build/games3/birds-max`, 2026-11-06, against `birds-typ`), so they
   come from НС4 at max, not from the module; not traced yet.
-- **Open: the module's data lines see two drivers after a read.**  In the
-  same run (`test_exdisk.cpp`, the module in, the green wire on) the
-  module's own data lines `ДК00`..`ДК07` have two drivers on for longer
-  than a bus handover (more than 3 ticks) again and again - 229 376
-  ticks in all - each time with `-RAS` already high and a bank's `-CAS`
-  still low: the RAM chips' DO, which `-CAS` alone holds on (as
-  КР565РУ7's sheet has it, `kr565ru7.sv`), and another of the module's
-  drivers on those lines; which one is not traced yet.  It does not
-  spoil a byte - the pages come back right - and it does not reach НС4's
-  bus: `МК00`..`МК07` show no such fight while the module is in with
-  the wire, nor while it is taken out.  Without the wire they do, where
-  НС4's registers and the module answer at once.
+- **The module's data lines see two drivers after a read: the circuit's
+  own** (traced 2026-12-25).  In the same run (`test_exdisk.cpp`, the
+  module in, the green wire on) the module's own data lines
+  `ДК00`..`ДК07` have two drivers on for longer than a bus handover
+  (more than 3 ticks) again and again - 229 376 ticks in all, 4096 times
+  a line, 7 ticks each.  They are a bank's RAM chips' DO, which `-CAS`
+  holds on (`kr565ru7.sv`), and D6 (К555АП6), the buffer between НС4's
+  bus and the module's: its direction (pin 1) is `ДЧТ`, its enable
+  (pin 19) `ОБМЕН` (D12.8, the address decoded, no strobe) - as the
+  plant's tables join them (`docs/ext/l2_1.doc.txt` of `$MS0515_DATA`).
+  So when the read strobe ends D6 turns back towards the module's lines
+  while the RAM still drives them.  One time at typ, from `ДЧТ` rising:
+  D6's B outputs on at +25 ns, `-RAS` up at +50, `-CAS` up at +58,
+  `ОБМЕН` up at +92, D6 off at +108.  The fight starts before `-RAS`
+  goes up (the count's threshold of 3 ticks made it look after).  By the
+  documents a real module does the same: even with no output hold after
+  `-CAS` (К565РУ7's sheet gives at most 70 ns for the Г grade, no least)
+  the two overlap from +25 to +58 ns.  No byte is spoilt - the pages come
+  back right - and it does not reach НС4's bus: `МК00`..`МК07` show no
+  such fight while the module is in with the wire, nor while it is taken
+  out.  Without the wire they do, where НС4's registers and the module
+  answer at once.  Not a model fault: nothing to change.
 
 ### The module in the MiSTer core (plan 6a step 4, 2026-11-15)
 
