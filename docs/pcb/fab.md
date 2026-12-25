@@ -94,6 +94,13 @@ The monochrome output, as on all three boards photographed:
 
 The jumpers: E3 only (72 Hz, as on those boards); E4 and E6 left open.
 
+The chips: at D47 fit a КР1533ТМ2 (SN74ALS74A), as the owner's board
+has, rather than ПЭ3's К555ТМ2.  The video's memory request runs on
+D47's delay; with every К555 at its slowest the board loses one now and
+then (eight points repeated for a frame), with the КР1533 the boards
+carry, at no corner (`docs/findings.md`, the module on the model: the
+streaks at max; 6b, "The boards' own chips").
+
 The model of this build is the board model's default (the switch `s_D70_15`
 0, the MiSTer core's default too); it passes every picture test at every corner.
 

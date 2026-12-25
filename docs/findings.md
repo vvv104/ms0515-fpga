@@ -651,6 +651,36 @@ and passes every picture at every corner; on the new printed board it is
 made by hand at assembly, on the 1991 copper (`docs/pcb/fab.md`).  Э3's
 race stays open as a record.
 
+**The boards' own chips, 2026-12-25** (variant boards only, the model
+left as the documents have it).  Every substitute of `netlist/fitted.csv`
+(the owner's board) or of Frolov's rows in `fitted-others.csv` given its
+fitted type's delay (the КР1533 rows delays.csv lacks taken from the
+SN74ALS sheets the same way; Frolov's D47, not read, run both as К555ТМ2
+and КР1533ТМ2), at the three corners; the four `video:` cases of
+`test_parts.cpp`, and the video's lost requests over Omega's boot:
+
+| Chips | Corner | Requests lost after power-on | Э3 as drawn | Standard build |
+|---|---|---|---|---|
+| ПЭ3's (the model) | typ | 0 | 640 x 200's first word a point late | right |
+| the owner's, Frolov's | typ | 0 | the same | right |
+| ПЭ3's | max | 9449 | point 0 only | right |
+| Frolov's (D47 either) | max | 0 | point 0 only | right |
+| the owner's | max | 0 | 640 x 200's first word wrong, all 200 lines | right |
+| any | min | 0 | right | right |
+
+(At min the ALS sheets' minimums, 2..2.5 ns, round to no tick and break
+the whole picture, the zero-delay fault of `docs/timing.md`; with them
+raised to one tick every case is exact.)  So with the chips the boards
+carry no video request is lost at any corner, and the standard build is
+right with every set at every corner.  At max the owner's set makes Э3's
+race worse, and it is D31: Frolov's D15, D43 and D47 are КР1533 as the
+owner's, his D31 К555ЛА4 as ПЭ3's, and his board draws as the model
+does; the owner's КР1533ЛА4 there brings `ТС15 L`, and so `ВК2`, earlier,
+before D70 is on - and the owner's is the board with D70.15 on GND.
+What stays open is the same as before: at the typical delays Э3 as drawn
+loses the race with Frolov's chips too, where his board, without the
+wire, drew 640 x 200 right.
+
 **The fit taken out; the race on the beam** (2026-11-14, -15).  The
 owner's rule: only Э3 is right, whatever his board's fixes; every rule
 of the model audited by where it came from
@@ -1163,8 +1193,10 @@ settles:
   КР1533ТМ2 at D47 (`netlist/fitted.csv`; 17 ns at most, delays.csv),
   and КР1533 at D43, D15, D31 too; the generated board takes К555's
   maximums there, `netlist/fitted-1991.csv` having no row for them (what
-  the 1991 run carries at D47 is not read).  The variant boards and their
-  runs: `build/streaks` (not kept).
+  the 1991 run carries at D47 is not read).  With the chips the
+  photographed boards carry, no request is lost at any corner (6b, "The
+  boards' own chips").  The variant boards and their runs:
+  `build/streaks` (not kept).
 - **The module's data lines see two drivers after a read: the circuit's
   own** (traced 2026-12-25).  In the same run (`test_exdisk.cpp`, the
   module in, the green wire on) the module's own data lines
