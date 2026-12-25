@@ -155,3 +155,21 @@ said in `docs/sources.md` and `docs/findings.md`.
 - https://github.com/vvv104/ms0515 - the emulator, the reference model
 - https://github.com/vvv104/ms0515-software - the systems and programs,
   the bootable diskette images
+
+## License
+
+This repository's sources, tools, netlists, boards and documentation are
+released under the [MIT License](LICENSE) - use them freely, keep the
+copyright notice with its link to this repository.
+
+The core (`ms0515.rbf`) is built with Template_MiSTer's `sys/`
+(`boards/de10nano/template`, a submodule), which is GPL-2.0: the core as
+a whole is distributed on that license's terms.
+
+The machine's ROMs, the МС 7004 keyboard's firmware and the video PROMs'
+contents under `firmware/` (`ms0515-roma.rom`, `ms0515-romb.rom`,
+`ms7004.rom`, `d13_kdrv.r12`, `d21_strv.r12`) are historical artifacts of
+the Elektronika MS 0515, preserved here for the board to run them; they
+are not covered by the license above and remain the property of their
+respective authors.  The test ROMs of `firmware/tests/` are this
+repository's own.
