@@ -220,8 +220,10 @@ board, decided 2026-11-15 (item 1 here).  What is open now, against
    2026-12-25 - D6 (К555АП6) turning back on `ДЧТ` while `-CAS` still
    holds the RAM's DO, the circuit's own (`docs/findings.md`) - closed.
 7. The core on a DE10-Nano (plan 7e): whoever has one.
-8. The module run's diskette and keys are in `build/` only: the run
-   cannot be made from a clean checkout.
+8. The module run's diskette and keys: made again from a clean checkout
+   since 2026-12-25 - the diskette by `tools/games_disk.py --omega`,
+   byte for byte the runs' (its test pins the SHA-256), the keys kept
+   as `sim/board/ext-omega.keys` - closed.
 9. The owner's to decide: whether `netlist/ext/copper.csv` (the photos'
    copper, not laid) stays; whether НС4's dangling 1991 copper is
    trimmed.

@@ -179,10 +179,11 @@ proves is said with it.
    stub ROM-B stops at «Клавиатура не готова» and never reads the disk.
    The module: `run_board_ext 62000 FOLDER 30 disk=IMAGE layout=omega
    keyboard keys=FILE` on Omega's system diskette with EX.SYS and
-   BIRDS.SAV (`build/games-omega/games.dsk`), the keys typing
-   `INIT/NOQUERY EX0:` at 24.5 s, `COPY BIRDS.SAV EX0:` at 34,
-   `DIR EX0:` at 49 and `RUN EX0:BIRDS` at 56 (`build/ext-omega/ex.keys`);
-   neither file is in the repository.  Not `test_omega_games.dsk`: its
+   BIRDS.SAV (`python tools/games_disk.py --omega
+   build/games-omega/games.dsk`, from the emulator's and the
+   collection's files), the keys typing `INIT/NOQUERY EX0:` at 24.5 s,
+   `COPY BIRDS.SAV EX0:` at 34, `DIR EX0:` at 49 and `RUN EX0:BIRDS` at
+   56 (`sim/board/ext-omega.keys`).  Not `test_omega_games.dsk`: its
    start file asks for the date, and the keys go in as answers.
    What is checked, and what is not: up to ROM-B's keyboard request the
    fetches are the emulator's and the frames its screen; from there the
