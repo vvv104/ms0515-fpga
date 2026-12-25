@@ -75,7 +75,11 @@ After a change to `rtl/`, `boards/de10nano/` or the boards in `kicad/`,
 make the files again for the next release (the commands write into
 `build/`, which is not kept), name the assembly drawings
 `<board>-assembly-top.pdf`, and attach the five files to a release
-tagged on `main` (`gh release create vX.Y FILES...`).
+tagged on `main` (`gh release create vX.Y FILES...`).  The tag comes
+after the change's pull request and then `main` are green in CI
+(`.github/workflows/ci.yml`: steps 1, 3 and 4 of `docs/map.md`'s walk
+but the slow tests, of which `tools/slow_cases.py`'s cases) and the rest
+of the walk has passed on a workstation (`docs/baseline.md`).
 
 - **The core** - Quartus Prime Lite 17.0.2, a clone with its submodule
   (`git clone --recursive`, or `git submodule update --init`), then from
