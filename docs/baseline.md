@@ -214,8 +214,11 @@ board, decided 2026-11-15 (item 1 here).  What is open now, against
    standing, R3 and R11 side by side 2.2 mm apart, R13 at D16's end, R14
    between D19, D20, C15 and C16; C1 lying over R27.  Nothing to move;
    C1 is bent over R27 at assembly as on the original.
-5. Streaks at max in BIRDS' colour picture (`docs/findings.md`, the
-   module on the model): seen again here; not traced.
+5. Streaks at max in BIRDS' colour picture: traced 2026-12-25 - the
+   video's lost requests of `docs/timing.md`, hinging on D47 at its
+   К555 maximum where the owner's board has КР1533ТМ2
+   (`docs/findings.md`) - closed as a finding; whether the КР1533 of the
+   owner's board go into the delays is the owner's (item 9).
 6. Two drivers on the module's data lines after a read: traced
    2026-12-25 - D6 (К555АП6) turning back on `ДЧТ` while `-CAS` still
    holds the RAM's DO, the circuit's own (`docs/findings.md`) - closed.
@@ -226,7 +229,9 @@ board, decided 2026-11-15 (item 1 here).  What is open now, against
    as `sim/board/ext-omega.keys` - closed.
 9. The owner's to decide: whether `netlist/ext/copper.csv` (the photos'
    copper, not laid) stays; whether НС4's dangling 1991 copper is
-   trimmed.
+   trimmed; whether the board takes the КР1533 delays of the owner's
+   board at D47 (and D43, D15, D31) - fitted-1991.csv has only the 1991
+   boards' readings.
 
 ## The walk of 2026-11-05..06, kept as history
 
