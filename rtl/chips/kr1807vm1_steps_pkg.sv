@@ -15,9 +15,8 @@ package kr1807vm1_steps_pkg;
         K_HALT, K_RTI, K_RTT, K_WAIT, K_NONE, K_TRAP, K_RESET
     } kind_t;
 
-    // up to 12 steps (the longest, an interrupt with an external vector,
-    // takes 11): 64 bits.  The steps are kept as their codes: Quartus takes
-    // no packed array of an enum.
+    // up to 12 steps (the longest, the trace trap, takes 11): 64 bits.  The
+    // steps are kept as their codes: Quartus takes no packed array of an enum.
     typedef struct packed {
         logic [11:0][4:0] ops;     // step_t is 5 bits
         logic  [3:0]  steps;       // how many (named apart from the core's len: Quartus mixes them up)
@@ -34,7 +33,7 @@ package kr1807vm1_steps_pkg;
     } decoded_t;
 
     // between instructions: the next fetch, or a service
-    typedef enum logic [2:0] { S_FETCH, S_HALT, S_PF, S_TRACE, S_INT } serve_t;
+    typedef enum logic [2:0] { S_FETCH, S_HALT, S_PF, S_TRACE, S_DEFER, S_INT } serve_t;
 
     function automatic prog_t add(input prog_t p, input step_t s);
         p.ops[p.steps] = s;
@@ -46,48 +45,54 @@ package kr1807vm1_steps_pkg;
         return add(add(p, a), b);
     endfunction
 
-    // a trap: N N W Ref N W R R N (UG Table A-3, EMT)
-    function automatic prog_t trap_steps();
+    // a trap: N N W Ref N W R R N (UG Table A-3, EMT), after `extra` more
+    // NOPs: one for a reserved code's trap and power fail's, two for the
+    // trace trap's (the die)
+    function automatic prog_t trap_steps(input logic [1:0] extra);
         prog_t p = '0;
         p = add2(p, U_N, U_N);
+        if (extra != 0) p = add(p, U_N);
+        if (extra == 2) p = add(p, U_N);
         p = add2(p, U_PUSH_PS, U_N);
         p = add2(p, U_N, U_PUSH_PC);
         p = add2(p, U_VEC_PC, U_VEC_PS);
         return add(p, U_N);
     endfunction
 
-    // HALT: N N W Ref N W N A N - App. B's 14 microcycles (Table A-3 has an
-    // N more); the last step loads PC and PS
+    // HALT: N N W Ref N W N N A N - Table A-3's N more than App. B's 14
+    // microcycles, as the die has it; the last step loads PC and PS
     function automatic prog_t halt_steps();
         prog_t p = '0;
         p = add2(p, U_N, U_N);
         p = add2(p, U_PUSH_PS, U_N);
         p = add2(p, U_N, U_PUSH_PC);
-        p = add2(p, U_N, U_ASPI);
-        return add(p, U_EXEC);
+        p = add2(p, U_N, U_N);
+        return add2(p, U_ASPI, U_EXEC);
     endfunction
 
-    // between instructions; an interrupt is I N [N] N W Ref N W R R N, the
-    // N in brackets only for an external vector (UG Table A-3)
-    function automatic prog_t service(input serve_t s, input logic external);
+    // between instructions; an interrupt is I N N W Ref N W R R N - UG
+    // Table A-3's bracketed N for an external vector the die does not take
+    function automatic prog_t service(input serve_t s);
         prog_t p = '0;
         case (s)
             S_FETCH: p = add2(p, U_FETCH, U_DECODE);
             S_HALT:  p = halt_steps();
             S_INT: begin
                 p = add2(p, U_IACK, U_N);
-                if (external) p = add(p, U_N);
                 p = add2(p, U_N, U_PUSH_PS);
                 p = add2(p, U_N, U_N);
                 p = add2(p, U_PUSH_PC, U_VEC_PC);
                 p = add2(p, U_VEC_PS, U_N);
             end
-            default: p = trap_steps();
+            S_TRACE: p = trap_steps(2'd2);
+            // the trace's turn after an RTT to T: N N N, the next instruction
+            S_DEFER: begin p = add2(p, U_N, U_N); p = add(p, U_N); p = add2(p, U_FETCH, U_DECODE); end
+            default: p = trap_steps(2'd1);              // S_PF
         endcase
         return p;
     endfunction
 
-    // the first step of service(s, ...), without building the rest
+    // the first step of service(s), without building the rest
     function automatic step_t service_first(input serve_t s);
         case (s)
             S_FETCH: return U_FETCH;
@@ -146,14 +151,17 @@ package kr1807vm1_steps_pkg;
     endfunction
 
     // the steps of a decoded instruction (an ALU operation without a source
-    // has smode 0, which adds none)
+    // has smode 0, which adds none); a trap through 10 is a reserved code's
     function automatic prog_t steps(input kind_t kind, input logic writes,
-                                    input logic [2:0] smode, input logic [2:0] dmode);
+                                    input logic [2:0] smode, input logic [2:0] dmode,
+                                    input logic [7:0] vec);
         prog_t p = '0;
         case (kind)
             K_ALU:   p = destination(source(p, smode), dmode, writes);
             K_MTPS:  p = add(add2(add2(source(p, smode), U_N, U_N), U_N, U_N), U_EXEC);
             K_HALT:  p = halt_steps();
+            // N N N A, entered at the third step: the first ASPI after one
+            // NOP, the loop's after two (the die)
             K_WAIT:  p = add2(add2(p, U_N, U_N), U_N, U_WAIT);
             K_RTI, K_RTT: p = add(add2(p, U_POP_PC, U_POP_PS), U_EXEC);
             K_MFPT:  p = add2(p, U_N, U_EXEC);
@@ -163,7 +171,7 @@ package kr1807vm1_steps_pkg;
             K_BR:    p = add(p, U_EXEC);
             K_JSR:   p = add2(add2(jump(p, dmode), U_N, U_PUSH_T), U_N, U_EXEC);
             K_RESET: p = reset_steps();
-            default: p = trap_steps();
+            default: p = trap_steps(vec == 8'o10 ? 2'd1 : 2'd0);
         endcase
         return p;
     endfunction
@@ -230,7 +238,7 @@ package kr1807vm1_steps_pkg;
                     default: d = trap(d, 8'o10);
                 endcase
             3'd1:
-                if (ir[5:3] == 0) d = trap(d, 8'o10);       // JMP R traps
+                if (ir[5:3] == 0) d = trap(d, 8'o4);        // JMP R traps through 4 (the die)
                 else d.kind = K_JMP;
             3'd2:
                 case (ir[5:3])
@@ -275,7 +283,7 @@ package kr1807vm1_steps_pkg;
             3'd1, 3'd2, 3'd3: begin d.kind = K_BR; return d; end
             3'd4:
                 if (ir[15]) return trap(d, ir[8] ? 8'o34 : 8'o30);  // EMT, TRAP
-                else if (ir[5:3] == 0) return trap(d, 8'o10);       // JSR R traps
+                else if (ir[5:3] == 0) return trap(d, 8'o4);        // JSR R traps, as JMP R
                 else begin d.kind = K_JSR; return d; end
             3'd5, 3'd6: return single_operand(d, ir[15], {!ir[9], ir[8:6]});  // 005x: 0x, 006x: 1x
             default: return trap(d, 8'o10);                 // 007000-007777, 107000-107777

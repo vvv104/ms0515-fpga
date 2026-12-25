@@ -50,7 +50,7 @@ module kr1807vm1_core (
 
     // requests and events between instructions
     logic [5:1]  seen;                  // -VEC, -CP0..-CP3 as last read in a read or ASPI
-    logic        hlt_armed, pf_armed, halt_req, pf_req, trace, dma;
+    logic        hlt_armed, pf_armed, pf_once, halt_req, pf_req, trace, deferred, dma;
     logic        bclr_pup, bclr_reset;
     logic [6:0]  t_count;               // T since PUP fell, up to 100
 
@@ -76,11 +76,16 @@ module kr1807vm1_core (
         return base + {4'd0, a[3], a[4], 2'b00};    // CP1, CP0
     endfunction
 
+    // HALT, the trace, PF, an interrupt (the die).  The trace trap only
+    // while the PS has T - HALT, RTI, RTT and a trap's vector that leave it
+    // clear take none; an RTT to T has the trace's turn pass by, holding PF
+    // and the interrupts back for the instruction it returns to.
     serve_t serve;
     always_comb begin
         if (halt_req)                                       serve = S_HALT;
+        else if (deferred)                                  serve = S_DEFER;
+        else if (trace && ps[4])                            serve = S_TRACE;
         else if (pf_req)                                    serve = S_PF;
-        else if (trace)                                     serve = S_TRACE;
         else if (level_of(seen[4:1]) != 0 && level_of(seen[4:1]) > ps[7:5]) serve = S_INT;
         else                                                serve = S_FETCH;
     end
@@ -89,11 +94,14 @@ module kr1807vm1_core (
     // (the whole service is built only as it begins: an 85-bit program
     // worked out every tick would cost the simulation half its time)
     step_t nxt;
-    logic  boundary, looping, dmg;
+    logic  boundary, looping, leaving, dmg;
+    logic  waited;                      // WAIT has gone round its loop
     assign boundary     = upc == len;
-    // WAIT goes round its loop while nothing is to be served
-    assign looping      = boundary && cur == U_WAIT && serve == S_FETCH;
-    assign nxt          = looping ? prog[1] : boundary ? service_first(serve) : prog[upc[3:0]];
+    // WAIT goes round its loop, N N ASPI; what an ASPI saw is served in
+    // place of the next ASPI, after the loop's two NOPs (the die)
+    assign looping      = boundary && cur == U_WAIT;
+    assign leaving      = waited && upc == 5'd3 && serve != S_FETCH;
+    assign nxt          = looping ? prog[1] : (boundary || leaving) ? service_first(serve) : prog[upc[3:0]];
     // a DMA grant comes between transactions, never inside a read-modify-write
     assign dmg          = dma && !(cur == U_RD_D && nxt == U_WR_D);
 
@@ -108,6 +116,8 @@ module kr1807vm1_core (
         return a & 16'hFFFE;
     endfunction
 
+    // A word's address goes out as it is, A0 too, but for the write of a
+    // read-modify-write, whose A0 is 0 (the die)
     always_comb begin
         req_kind  = BUS_NOP;
         req_fetch = 1'b0;
@@ -118,24 +128,29 @@ module kr1807vm1_core (
         if (dmg)
             req_kind = BUS_DMG;
         else case (nxt)
-            U_FETCH:          begin req_kind = BUS_READ; req_fetch = 1'b1; req_addr = even(r[7]); end
-            U_IDX_S, U_IDX_D: begin req_kind = BUS_READ; req_addr = even(r[7]); end
-            U_PTR_S: begin req_kind = BUS_READ; req_addr = even(smode == 3'd3 ? r[sreg] : ea_s); end
-            U_PTR_D: begin req_kind = BUS_READ; req_addr = even(dmode == 3'd3 ? r[dreg] : ea_d); end
-            U_RD_S:  begin req_kind = BUS_READ; req_addr = bw ? at_s : even(at_s); end
-            U_RD_D:  begin req_kind = BUS_READ; req_addr = bw ? at_d : even(at_d); end
+            U_FETCH:          begin req_kind = BUS_READ; req_fetch = 1'b1; req_addr = r[7]; end
+            U_IDX_S, U_IDX_D: begin req_kind = BUS_READ; req_addr = r[7]; end
+            U_PTR_S: begin req_kind = BUS_READ; req_addr = smode == 3'd3 ? r[sreg] : ea_s; end
+            U_PTR_D: begin req_kind = BUS_READ; req_addr = dmode == 3'd3 ? r[dreg] : ea_d; end
+            U_RD_S:  begin req_kind = BUS_READ; req_addr = at_s; end
+            U_RD_D:  begin req_kind = BUS_READ; req_addr = at_d; end
             U_WR_D: begin
                 req_kind  = BUS_WRITE;
                 req_addr  = bw ? ea_d : even(ea_d);
                 req_data  = bw ? {res[7:0], res[7:0]} : res;
                 req_bytes = bw ? (ea_d[0] ? 2'b10 : 2'b01) : 2'b11;
             end
-            U_PUSH_PS: begin req_kind = BUS_WRITE; req_addr = even(r[6] - 16'd2); req_data = {8'd0, ps}; end
-            U_PUSH_PC: begin req_kind = BUS_WRITE; req_addr = even(r[6] - 16'd2); req_data = r[7]; end
-            U_PUSH_T:  begin req_kind = BUS_WRITE; req_addr = even(r[6] - 16'd2); req_data = r[sreg]; end
+            U_PUSH_PS: begin req_kind = BUS_WRITE; req_addr = r[6] - 16'd2; req_data = {8'd0, ps}; end
+            U_PUSH_PC: begin req_kind = BUS_WRITE; req_addr = r[6] - 16'd2; req_data = r[7]; end
+            // JSR SP,dst pushes SP as the push moves it (the die)
+            U_PUSH_T:  begin
+                req_kind = BUS_WRITE;
+                req_addr = r[6] - 16'd2;
+                req_data = sreg == 3'd6 ? r[6] - 16'd2 : r[sreg];
+            end
             U_VEC_PC:  begin req_kind = BUS_READ; req_addr = {8'd0, vec}; end
             U_VEC_PS:  begin req_kind = BUS_READ; req_addr = {8'd0, vec} + 16'd2; end
-            U_POP_PC, U_POP_PS, U_POP_R: begin req_kind = BUS_READ; req_addr = even(r[6]); end
+            U_POP_PC, U_POP_PS, U_POP_R: begin req_kind = BUS_READ; req_addr = r[6]; end
             U_ASPI, U_WAIT, U_START: req_kind = BUS_ASPI;
             U_IACK:    req_kind = BUS_IACK;
             default: ;
@@ -218,10 +233,11 @@ module kr1807vm1_core (
                     ps[3:0] <= operated.nzvc;
             K_BR:   if (branch_taken({ir[15], ir[10:8]}, ps[3:0]))
                         r[7] <= r[7] + {{7{ir[7]}}, ir[7:0], 1'b0};
+            // SOB PC branches from the PC it decremented (the die)
             K_SOB: begin
                 r[sreg] <= r[sreg] - 16'd1;
                 if (r[sreg] != 16'd1)
-                    r[7] <= r[7] - {9'd0, ir[5:0], 1'b0};
+                    r[7] <= r[7] - (sreg == 3'd7 ? 16'd1 : 16'd0) - {9'd0, ir[5:0], 1'b0};
             end
             K_JMP:  r[7] <= ea_d;
             K_JSR:  begin r[sreg] <= r[7]; r[7] <= ea_d; end
@@ -231,6 +247,9 @@ module kr1807vm1_core (
             K_MTPS: ps <= {src_val[7:5], ps[4], src_val[3:0]};     // T is kept
             K_HALT: begin r[7] <= start_address(mr[4:2]) + 16'd4; ps <= 8'o340; end
             K_RTI:  trace <= ps[4];             // T set by RTI traps at once
+            // RTT withdraws the trace it was begun under: the instruction it
+            // returns to runs first, behind the trace's turn (S_DEFER)
+            K_RTT: begin trace <= 1'b0; deferred <= ps[4]; end
             default: ;
         endcase
     endtask
@@ -299,10 +318,15 @@ module kr1807vm1_core (
                 end
             end
             U_VEC_PC: r[7] <= d;
-            U_VEC_PS: ps <= d[7:0];
+            // a service ends at a boundary as an instruction does: a new PS
+            // with T traces before its first instruction, one without drops
+            // the trace a trap begun under T asked for (the die)
+            U_VEC_PS: begin ps <= d[7:0]; trace <= d[4]; end
             U_POP_PC: begin r[7] <= d; r[6] <= r[6] + 16'd2; end
-            U_POP_PS: begin ps <= d[7:0]; r[6] <= r[6] + 16'd2; end
-            U_POP_R:  begin r[dreg] <= d; r[6] <= r[6] + 16'd2; end
+            // the PS is a byte: at an odd SP the high one (the die)
+            U_POP_PS: begin ps <= r[6][0] ? d[15:8] : d[7:0]; r[6] <= r[6] + 16'd2; end
+            // RTS SP leaves SP holding the word it popped (the die)
+            U_POP_R:  begin r[6] <= r[6] + 16'd2; r[dreg] <= d; end
             default: ;
         endcase
     endtask
@@ -319,8 +343,9 @@ module kr1807vm1_core (
         dreg   <= d.dreg;
         vec    <= d.vec;
         rep    <= d.rep;
-        load_steps(steps(d.kind, d.writes, d.smode, d.dmode));
-        upc <= 5'd0;
+        load_steps(steps(d.kind, d.writes, d.smode, d.dmode, d.vec));
+        upc <= d.kind == K_WAIT ? 5'd2 : 5'd0;
+        waited <= 1'b0;
     endtask
 
     task automatic load_steps(input prog_t p);
@@ -333,11 +358,13 @@ module kr1807vm1_core (
     task automatic begin_service(input prog_t p);
         load_steps(p);
         upc <= 5'd1;
+        waited <= 1'b0;
         case (serve)
             S_PF:    begin vec <= 8'o24; pf_req <= 1'b0; end
             S_TRACE: begin vec <= 8'o14; trace <= 1'b0; end
             S_INT:   vec <= vector_of(seen[4:1]);
-            S_HALT:  begin halt_req <= 1'b0; kind <= K_HALT; end
+            S_HALT:  begin halt_req <= 1'b0; deferred <= 1'b0; kind <= K_HALT; end
+            S_DEFER: deferred <= 1'b0;
             default: ;
         endcase
     endtask
@@ -349,8 +376,9 @@ module kr1807vm1_core (
         else if (looping) begin
             cur <= nxt;
             upc <= 5'd2;
-        end else if (boundary) begin
-            begin_service(service(serve, serve == S_INT && !seen[5]));
+            waited <= 1'b1;
+        end else if (boundary || leaving) begin
+            begin_service(service(serve));
             cur <= nxt;
             at_take(nxt);
         end else begin
@@ -370,8 +398,10 @@ module kr1807vm1_core (
             seen <= ai[5:1];
             if (ai[7]) hlt_armed <= 1'b1;
             else if (hlt_armed) begin halt_req <= 1'b1; hlt_armed <= 1'b0; end
-            if (ai[6]) pf_armed <= 1'b1;
-            else if (pf_armed) begin pf_req <= 1'b1; pf_armed <= 1'b0; end
+            // -PF counts once two samples in a row have seen it (the die)
+            if (ai[6]) begin pf_armed <= 1'b1; pf_once <= 1'b0; end
+            else if (pf_armed && pf_once) begin pf_req <= 1'b1; pf_armed <= 1'b0; pf_once <= 1'b0; end
+            else if (pf_armed) pf_once <= 1'b1;
         end
     endtask
 
@@ -397,8 +427,9 @@ module kr1807vm1_core (
             cur <= U_N; kind <= K_NONE;
             bclr_pup <= 1'b1; bclr_reset <= 1'b0; t_count <= '0;
             mr <= 5'b11111;
-            seen <= 5'h1F; hlt_armed <= 1'b0; pf_armed <= 1'b0;
-            halt_req <= 1'b0; pf_req <= 1'b0; trace <= 1'b0; dma <= 1'b0;
+            seen <= 5'h1F; hlt_armed <= 1'b0; pf_armed <= 1'b0; pf_once <= 1'b0;
+            halt_req <= 1'b0; pf_req <= 1'b0; trace <= 1'b0; deferred <= 1'b0; dma <= 1'b0;
+            waited <= 1'b0;
         end else begin
             if (phase && bclr_pup) begin
                 t_count <= t_count + 7'd1;

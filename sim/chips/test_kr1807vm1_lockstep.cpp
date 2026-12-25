@@ -94,14 +94,6 @@ private:
         return o;
     }
 
-    // Rn as the source and (Rn)+, -(Rn), @(Rn)+ or @-(Rn) as the
-    // destination: the T-11 moves Rn before it reads it as the source (UG
-    // §B.2), the emulator after - left to test_kr1807vm1's own case
-    static bool quirk(std::uint16_t s, std::uint16_t d)
-    {
-        const unsigned dm = d >> 3 & 7;
-        return (s >> 3) == 0 && (s & 7) == (d & 7) && dm >= 2 && dm <= 5;
-    }
 
     // the instruction word, then the operands' words in order
     static void emit(std::vector<std::uint16_t>& p, std::uint16_t word,
@@ -132,8 +124,7 @@ private:
         case 2:
         case 3: {
             const Operand s = operand();
-            Operand d = operand();
-            while (quirk(s.field, d.field)) d = operand();
+            const Operand d = operand();
             emit(p, static_cast<std::uint16_t>(dops[pick(12)] | s.field << 6 | d.field), {s, d});
             return;
         }
@@ -146,8 +137,7 @@ private:
         }
         case 7: {                                                   // XOR Rn, dst
             const unsigned r = pick(6);
-            Operand d = operand();
-            while (quirk(static_cast<std::uint16_t>(r), d.field)) d = operand();
+            const Operand d = operand();
             emit(p, static_cast<std::uint16_t>(074000 | r << 6 | d.field), {d});
             return;
         }

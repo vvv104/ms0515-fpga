@@ -108,13 +108,27 @@ high: every vector is the internal one, so no IACK reads DAL.
 
 ## READY
 
-A falling edge of READY while -RAS is low asks for one slip; READY
-already low when -RAS falls asks for one by itself (ES p.13), so READY
-tied low slips every read, write, IACK and DMA grant once and leaves bus
-NOPs and ASPIs alone.  A slip is one more microcycle (3T) before the data
-microcycle ends: -CAS, PI and -RAS are held, COUT pulses once more, and the
-read data and requests are taken a microcycle later (the ES READY sheet).
+As the die has it (the ES p.13 reading, one slip for READY tied low, it
+does not bear out): READY low at any moment while -RAS is low - already
+low when -RAS falls included - asks for a slip at the access's decision,
+the end of its data microcycle (t = 5 of a read or write, 3.5 of an IACK,
+7 of a DMA grant); a decision that slips with READY low over the whole T
+before it asks for one more.  So READY held low holds the access a
+microcycle a slip for as long as it stays low - tied low, the first read,
+write, IACK or grant never ends - and bus NOPs and ASPIs go by.  A slip is
+one more microcycle (3T) before the data microcycle ends: -CAS, PI and
+-RAS are held, COUT pulses once more, and the read data and requests are
+taken a microcycle later (the ES READY sheet).  Placed to the master tick
+against the die by READY pulses swept over fetches, reads and writes.
 On НС4 READY is `ЗАДЕРЖ L` from D98.
+
+Where the model and the die still part: READY falling within that last T
+of an access that the next follows at once (a read and its write, two
+reads in a row) slips the next access in the die, the current one in the
+model - the same time either way.  The die then shows the slip as an
+ASPI-like microcycle after the write, and once, between a trap's two
+vector reads, reads the PS from the vector + 4; the model would have to
+know the next access before the current one's data to follow it.
 
 ## -BCLR
 
@@ -130,31 +144,54 @@ PI_FALL_DELAY later with -DMR sampled, -RAS ↑ SEL1_RAS_DELAY later; SEL0
 ↓ at 8 unless the grant goes on.  -DMR is read at every PI; the CP
 requests only in reads and ASPIs.
 
+Where the model and the die part: the die samples -DMR two master ticks
+before PI falls, and runs the instruction's non-bus microcycles under a
+grant - a NOP with one grant in it takes 2 clocks more in the die, the
+grant's 8 in the model; after a grant the die's next access comes 7
+clocks after the grant's start, the model's 10 where a fetch's decode
+microcycle was still to come.  Neither matters on НС4.
+
 ## Choices between the documents
 
 | Place | Chosen | Why |
 |---|---|---|
-| JMP/JSR with a register destination | vector 10 | ES App. A and B, and the emulator; UG and ES p.C-1 say 4.  To settle by software (plan 6b). |
 | HALT saves PC, PS | on the stack | everywhere but one ES note |
-| -PF level | not modelled further than its input | `Р3 H` holds it high on НС4 |
-| RTT, RESET, WAIT times | App. B microcycles | the only source with microcycle counts; App. A's µs figures differ for these three |
 | Vector strobe | SEL1 trailing edge | the ES's hold time is referenced to it |
-| SP after power-up | 000376 | ES p.9, UG §3.5.2.5.  The emulator leaves 0. |
+| SP after power-up | 000376 | ES p.9, UG §3.5.2.5 |
+
+## What the die settles
+
+Where the documents leave the processor open or contradict each other, the
+gate-level model of the KR1807VM1 / DC310 die (1801BM1/cpu11, `t11/`), run
+beside this model on the same programs and pins, settles it; the cases are
+the "as the die" tests of `test_kr1807vm1.cpp` and `test_kr1807vm1_bus.cpp`.
+
+| Place | The die (the model) | The documents |
+|---|---|---|
+| JMP/JSR with a register destination | trap through 4, 16 microcycles | UG 4; ES App. A and B 10 |
+| JSR SP,dst; RTS SP | pushes SP as the push moved it; SP holds the word popped | - |
+| A word access at an odd address | the address goes out as it is; a read-modify-write's write at the even one | - |
+| RTI, RTT at an odd SP | the PS from the byte A0 picks | - |
+| SOB PC | branches from the PC it decremented | - |
+| The trace trap | only while the PS has T at the boundary; after a service whose new PS has T, before the service's first instruction; 15 microcycles | UG §6.3.5.8 |
+| RTT to a PS with T | 8 microcycles, then the trace's turn passes by (N N N), holding PF and the interrupts back for the instruction it returns to: 11 in all; -HLT is still taken at its end | App. B 8, UG Table A-20 11 |
+| RTI to a PS with T | traced at once | UG §6.3.5.8 |
+| Service order at a boundary | HALT, the trace, PF, an interrupt | - |
+| -PF | taken once two samples in a row have seen it; its trap N N N W | - |
+| Reserved codes (000010, 000210, MARK, MFPI, MUL, FPP ...) | 17 microcycles, the service included | not in App. B |
+| HALT; the -HLT service | N N W N N W N N ASPI: 15 microcycles, the pin's 12 before the ASPI | App. B 14 |
+| WAIT | the first ASPI after one N; leaving: N N, then the service | - |
+| An interrupt through an external vector | IACK, then as the internal vector: no bracketed N | UG Table A-3 |
+| RESET | App. B's 39 microcycles | UG Table A-21 36.5 |
 
 ## Where the emulator differs from the documents
 
-Found by the lockstep test (`test_kr1807vm1_lockstep.cpp`) and by reading
-the emulator's `src/core/src/cpu*.c`; the model follows the documents.  To
-be tried on the software emulator (ROM self-test, OSA, Omega, games)
-before the emulator is changed:
-
-| Place | DEC documents (the model) | Emulator |
-|---|---|---|
-| Rn as the source, (Rn)+ / -(Rn) / @(Rn)+ / @-(Rn) as the destination (`ADD R0,@(R0)+`, `XOR R2,-(R2)`) | Rn already moved is the source (UG §B.2) | Rn before it moved |
-| SP after power-up | 000376 (ES p.9, UG §3.5.2.5) | 0 |
-| MTPS | cannot set T (UG p.B-5) | loads T with the rest |
-| RTI that sets T | trace trap at once, before the next instruction (UG §6.3.5.8) | inhibited for one instruction, as RTT |
-| RTT, RESET times | App. B: 8 and 39 microcycles | UG Tables A-20/A-21: 11 and 36.5 |
+Nothing at present: the five places the lockstep test
+(`test_kr1807vm1_lockstep.cpp`) found - a register source after the
+destination's address steps (UG §B.2), SP 000376 after power-up, MTPS
+not setting T, an RTI that sets T traced at once, RTT's and RESET's times
+- the emulator's processor (its branch `cpu-die-findings`) now does as the
+model, and the test compares them all.
 
 ## Microcycle order inside instructions
 

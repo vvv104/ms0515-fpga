@@ -10,6 +10,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -28,14 +29,15 @@ struct Request {
     int ack = 0;
 };
 
-// READY: left high, tied low, or one low pulse in the first transaction
-// that drops -RAS, a few ticks after it drops.
-enum class Ready { High, Low, Pulse };
+// READY: left high, tied low, or low over the ticks [first, second) after
+// the first -RAS fall.
+enum class Ready { High, Low, Pulses };
 
 struct Options {
     bool delayed = false;
     bool pulse_cout = true;
     Ready ready = Ready::High;
+    std::vector<std::pair<int, int>> low;       // Ready::Pulses
     bool bclr = false;
 };
 
@@ -88,7 +90,8 @@ private:
     {
         if (!m_.ras_n && ras_was_) {
             address_ = m_.dal_out;
-            ras_fell_at_ = t_;
+            if (first_ras_ == 0)
+                first_ras_ = t_;
         }
         std::uint16_t in = 0xFFFF;
         if (!m_.ras_n && !m_.cas_n && m_.dal_oe == 0)
@@ -105,11 +108,10 @@ private:
         m_.ready_n = 1;
         if (o_.ready == Ready::Low)
             m_.ready_n = 0;
-        if (o_.ready == Ready::Pulse && ras_fell_at_ != 0 && t_ >= ras_fell_at_ + 4 &&
-            t_ < ras_fell_at_ + 12 && first_pulse_)
-            m_.ready_n = 0;
-        if (o_.ready == Ready::Pulse && ras_fell_at_ != 0 && t_ == ras_fell_at_ + 12)
-            first_pulse_ = false;
+        if (o_.ready == Ready::Pulses && first_ras_ != 0)
+            for (const auto& [from, to] : o_.low)
+                if (t_ >= first_ras_ + static_cast<std::uint64_t>(from) && t_ < first_ras_ + static_cast<std::uint64_t>(to))
+                    m_.ready_n = 0;
         ras_was_ = m_.ras_n;
     }
 
@@ -143,10 +145,9 @@ private:
     Options o_;
     std::size_t taken_ = 0;
     std::uint64_t t_ = 0;
-    std::uint64_t ras_fell_at_ = 0;
+    std::uint64_t first_ras_ = 0;              // the first -RAS fall
     std::uint16_t address_ = 0;
     bool ras_was_ = true;
-    bool first_pulse_ = true;
 };
 
 using Pin = bool Sample::*;
@@ -379,10 +380,15 @@ TEST_CASE("КР1807ВМ1 bus: constant COUT is the clock divided by two")
     CHECK(r2 - r1 == 2 * kTicksPerT);
 }
 
+// READY (the die): low at any moment while -RAS is low slips the access
+// once at its decision, the data microcycle's end (-RAS + 4T); found low
+// over the whole T before a decision that slips, it slips once more.
+
 TEST_CASE("КР1807ВМ1 bus: one READY pulse slips a read by one microcycle")
 {
     Options o;
-    o.ready = Ready::Pulse;
+    o.ready = Ready::Pulses;
+    o.low = {{4, 12}};
     Bench b({{READ, 01000}, {READ, 01000}}, o);
     CHECK(b.takes[1] - b.takes[0] == 9 * kTicksPerT);
     CHECK(b.takes[2] - b.takes[1] == 6 * kTicksPerT);
@@ -393,17 +399,57 @@ TEST_CASE("КР1807ВМ1 bus: one READY pulse slips a read by one microcycle")
     CHECK(b.read_data == std::vector<std::uint16_t>{0x1234, 0x1234});
 }
 
-TEST_CASE("КР1807ВМ1 bus: READY tied low slips every access once, not a NOP or an ASPI")
+TEST_CASE("КР1807ВМ1 bus: two READY pulses before one decision slip once")
 {
     Options o;
-    o.ready = Ready::Low;
-    Bench b({{WRITE, 01000, 0x4321}, {NOP}, {ASPI}, {IACK}, {READ, 01000}}, o);
+    o.ready = Ready::Pulses;
+    o.low = {{kTicksPerT, 2 * kTicksPerT}, {5 * kTicksPerT / 2, 3 * kTicksPerT}};
+    Bench b({{READ, 01000}, {READ, 01000}}, o);
     CHECK(b.takes[1] - b.takes[0] == 9 * kTicksPerT);
-    CHECK(b.takes[2] - b.takes[1] == 3 * kTicksPerT);
-    CHECK(b.takes[3] - b.takes[2] == 4 * kTicksPerT);
-    CHECK(b.takes[4] - b.takes[3] == 7 * kTicksPerT);
-    CHECK(b.takes[5] - b.takes[4] == 9 * kTicksPerT);
-    CHECK(b.read_data == std::vector<std::uint16_t>{0x4321});
+}
+
+TEST_CASE("КР1807ВМ1 bus: READY low through the T before a slipping decision slips again")
+{
+    // from -RAS + 1T to the middle of the first slip: two; held into the
+    // second slip's last T as well: three
+    for (const auto& [to, slips] : {std::pair{9 * kTicksPerT / 2, 2}, std::pair{7 * kTicksPerT, 3}}) {
+        CAPTURE(slips);
+        Options o;
+        o.ready = Ready::Pulses;
+        o.low = {{kTicksPerT, to}};
+        Bench b({{READ, 01000}, {READ, 01000}}, o);
+        CHECK(b.takes[1] - b.takes[0] == (6 + 3 * slips) * kTicksPerT);
+        CHECK(b.read_data == std::vector<std::uint16_t>{0x1234, 0x1234});
+    }
+}
+
+TEST_CASE("КР1807ВМ1 bus: READY falling within that T slips once, held as long as it is")
+{
+    Options o;
+    o.ready = Ready::Pulses;
+    o.low = {{7 * kTicksPerT / 2, 10 * kTicksPerT}};
+    Bench b({{READ, 01000}, {READ, 01000}}, o);
+    CHECK(b.takes[1] - b.takes[0] == 9 * kTicksPerT);
+}
+
+TEST_CASE("КР1807ВМ1 bus: READY tied low holds the first access, a NOP or an ASPI goes by")
+{
+    {
+        Options o;
+        o.ready = Ready::Low;
+        Bench b({{NOP}, {ASPI}, {READ, 01000}}, o);
+        REQUIRE(b.takes.size() == 3);
+        CHECK(b.takes[1] - b.takes[0] == 3 * kTicksPerT);
+        CHECK(b.takes[2] - b.takes[1] == 4 * kTicksPerT);
+        CHECK(b.read_data.empty());
+    }
+    for (const Kind k : {READ, WRITE, IACK}) {
+        CAPTURE(k);
+        Options o;
+        o.ready = Ready::Low;
+        Bench b({{k, 01000, 0x4321}, {READ, 01000}}, o);
+        CHECK(b.takes.size() == 1);
+    }
 }
 
 TEST_CASE("КР1807ВМ1 bus: -BCLR lets DAL go whatever the transaction")
