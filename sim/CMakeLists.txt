@@ -11,10 +11,9 @@ set(MS0515_CPU_PACKAGES "${MS0515_CHIPS}/kr1807vm1_pkg.sv" "${MS0515_CHIPS}/kr18
 
 # The models' run-once code (construction, the initial settle: Verilator's
 # __Slow files) unoptimised - gcc takes an hour over the whole machine's
-# constructor at -O2, and it runs once.
-if(MSVC)
-    set(MS0515_OPT_SLOW /Od)
-else()
+# constructor at -O2, and it runs once.  MSVC takes the same files at /O2 in
+# minutes, and an /Od beside its /O2 is its warning D9025: left as it is.
+if(NOT MSVC)
     set(MS0515_OPT_SLOW -O0)
 endif()
 

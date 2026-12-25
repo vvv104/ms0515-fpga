@@ -5,6 +5,26 @@ the result, where the result is kept.  Nothing counts as passing that is
 not in this file with its run.  The walk before it is kept below as
 history.
 
+## The release v1.1, 2026-12-25
+
+`main` at 5adee2e (pull request 4), the emulator `../ms0515` at its
+`main`, 3db7428 (the tree of bb762a1).  `rtl` 37d0d79 and `firmware`
+9e44dc5 are the trees the walk below ran on, so its steps 1, 3, 5 and 6
+stand; `boards/` changed since (7771e29, the sound 12 dB down), which
+asks for steps 4 and 7 (`docs/map.md`, "When to run what").  `netlist`
+defd912 and `kicad` 147795d are the release v1.0's: steps 2 and 8 not
+walked.  CI (`.github/workflows/ci.yml`) green on the pull request and
+on `main`.  Logs in `build/v1.1`.
+
+| Step | State |
+|---|---|
+| 4. Chips and board, typical delays | pass, 85 of 85, 28 minutes; the build had MSVC's D9025 37 times (/Od beside /O2 on Verilator's run-once files, from the CI's change), since fixed: none |
+| 7. The core | `ms0515.rbf` SHA-256 fc121ea5...17084, 24.5 minutes; 34 % of the ALMs (14 371 of 41 910), 29 % of the block memory; Setup Summary: every clock positive, the 120 MHz domain +0.528 ns, HDMI's 148.5 MHz +0.448 ns |
+| The Gerbers, made again | НС4's 18 files and the module's 14 the release v1.0's but the line of the date they were made; the assembly drawings likewise but their CreationDate |
+
+The release's files come from this walk: the commit the tag names
+changes nothing the core or the boards are made from.
+
 ## The CPU as the die settles it, 2026-12-25
 
 Steps 1 and 3-6 walked again after the КР1807ВМ1 change of 830605f
