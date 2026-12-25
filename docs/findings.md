@@ -681,6 +681,29 @@ What stays open is the same as before: at the typical delays Э3 as drawn
 loses the race with Frolov's chips too, where his board, without the
 wire, drew 640 x 200 right.
 
+**The race's parts read again, 2026-12-26.**  At full resolution
+(`mc0515-ed-djvu/hi`): ПЭ3 p23 «C5,C6,C70 К10-17-1/Б/-М47-100 пФ±10%»,
+p25 R39 among the seventeen «С1-4-0,125-1 кОм±5%»; Э3 sheet 4 (p21):
+`БОРДС L` from D21.14 to R39 (+5 V) and C70 (ground), D14.1 the NAND of
+`БОРДС L` and `БОРДК L`, its pin 3 on D70.15 (EO) and on to D74.1 - as
+the netlist has them.  What a link alone would have to be to win the
+race with C70 (the continuous-time figures above: D70 on 14..19 ns after
+`ВК2`'s fall, 6..11 ns before it without C70, so 20..25 ns to find):
+
+| Link | Taken | Alone it would have to be | |
+|---|---|---|---|
+| D21, КР556РТ12 | 33..40 ns | 10..15 ns | a third of the Am27S32's typical; the Soviet tables give 60 at most |
+| R39 and C70 | 23 ns | 0..3 ns | C70 as if not there; its value and place are read right |
+| D70's enable | 15..17 ns | below 0 | |
+| К555ИР16's MODE setup | 1 tick | even 0 is short | D70 comes on after the fall |
+
+No link alone does it within its spread: only all of them at once at
+their fast ends, or a mechanism the model has wrong.  The reading of the
+board is off the list; what is left is the PROM's real access time and
+how the К555ИР16 takes a clock fall and a MODE fall that leave the third
+state together, through D70, at the same moment - a case its sheet does
+not cover.  Both need a measurement.
+
 **The fit taken out; the race on the beam** (2026-11-14, -15).  The
 owner's rule: only Э3 is right, whatever his board's fixes; every rule
 of the model audited by where it came from
