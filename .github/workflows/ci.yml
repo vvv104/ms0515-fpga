@@ -1,0 +1,69 @@
+# The checks a pull request and main must pass, within half an hour on
+# GitHub's runner: the netlist and the tools' tests (docs/map.md, step 1),
+# the generated files current (step 3), the build with no warnings and the
+# fast tests (step 4 but the tests labelled slow), and a few cases of the
+# slow ones (tools/slow_cases.py).  The rest of the walk - the slow tests
+# whole, the delay corners, the systems on the board, the test ROMs
+# assembled again (test_roms.py check: ms0515-run and the collection's
+# MACRO), Quartus, KiCad - is run on a workstation before a release
+# (docs/release.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # the emulator whose core is the reference model: the commit the
+      # FPGA was last walked with (docs/baseline.md: its CPU branch, merged)
+      EMULATOR_COMMIT: 3db74282554e017c97afbfb48c39b65d7e8fc86f
+    defaults:
+      run:
+        working-directory: fpga
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: fpga
+      - uses: actions/checkout@v7
+        with:
+          repository: vvv104/ms0515
+          ref: ${{ env.EMULATOR_COMMIT }}
+          path: ms0515
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Python modules and Conan
+        run: pip install conan numpy scipy opencv-contrib-python-headless pillow
+
+      - name: "Step 1: the netlist is consistent"
+        run: |
+          python tools/netlist.py check
+          python tools/netlist.py check assembly
+          python -m unittest discover -s tools/tests
+      - name: "Step 3: the generated files are current"
+        run: |
+          python tools/board.py check
+          python tools/ms7004_keys.py check
+          python tools/kicad.py check
+          python tools/bom.py check
+
+      - name: Conan profile
+        run: conan profile detect
+      - name: Conan's cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.conan2/p
+          key: conan-${{ runner.os }}-${{ hashFiles('fpga/recipes/verilator/**', 'fpga/conanfile.py') }}
+      - name: Verilator's package
+        run: conan create recipes/verilator --version 5.044 --build=missing
+      - name: "Step 4: the build, no warnings"
+        run: conan build . --build=missing -c tools.build:skip_test=True
+      - name: "Step 4: the fast tests"
+        run: ctest --test-dir build/Release -LE slow -j 4 --output-on-failure
+      - name: "Step 4: a few cases of the slow tests"
+        run: python tools/slow_cases.py --jobs 4

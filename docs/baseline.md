@@ -5,6 +5,44 @@ the result, where the result is kept.  Nothing counts as passing that is
 not in this file with its run.  The walk before it is kept below as
 history.
 
+## The CPU as the die settles it, 2026-12-25
+
+Steps 1 and 3-6 walked again after the КР1807ВМ1 change of 830605f
+(`docs/t11-model.md`, "What the die settles": the services' order and
+times, RTT's trace, -PF on two samples, READY a level).  Trees: `rtl`
+37d0d79, `firmware` 9e44dc5; the emulator `../ms0515` at bb762a1 (branch
+cpu-die-findings, the same CPU findings).  Steps 2, 7 and 8 not walked:
+the netlist and the copper are untouched, and the core was not rebuilt -
+`ms0515.rbf` of the release v1.0 still holds the CPU before the change.
+Logs in `build/die-walk`.
+
+| Step | State |
+|---|---|
+| 1. The netlist is consistent | pass; the tools' tests 278, OK (29 skipped) |
+| 3. The generated files are current | pass; the four undriven inputs of the walk below |
+| 4. Chips and board, typical delays | pass, 85 of 85, 27 minutes |
+| 5. The corners | pass, 85 of 85 at min (25 minutes) and at max (24 minutes) |
+| 6. The real software on the board | pass, as the walk below: every run to its prompt or to BIRDS, every DRAM read as written |
+
+Step 6 (`build/die-walk/runs/<run>`, 30 s, the module 62 s):
+
+| Run | Prompt | RAM differ | Video requests lost | READY slips |
+|---|---|---|---|---|
+| Omega typ, seeds 0-3 | «ОМЕГА SJ(S) V05.04» | 0 | 0 | 3 135 577..3 135 648 |
+| Omega min, seeds 0-2 | the same | 0 | 0 | 3 136 047..3 136 152 |
+| Omega max, seeds 1-3 | the same, the letters spoiled | 0 | 265 249..265 251 of 28 125 000 | 2 965 150 |
+| ОСА typ, min, max | «ОСА Версия 1.0» | 0 | 0, 0, 411 964 | 1 765 343, 1 766 812, 1 745 746 |
+| The core's drive (Omega, typ) | - | 0 blocks not as mounted, 0 differ | 0 | - |
+| The module typ, min, max | BIRDS' opening squares from EX0: | 0 of some 90 million reads | 0, 0, 554 385 of 58 125 000 | 7 152 651, 7 153 463, 6 711 649 |
+
+The READY rule of the die (a level, not a count of falls) leaves the
+real software where it was: the slips of Omega at typ, seed 0, 3 135 577
+against 3 135 588 before; every run matches the emulator's fetches as
+far as before (1 913 352 for Omega and the module, 2 685 162 for ОСА at
+typ).  The losses at max are those of the walk below (265 250, 411 957;
+the module 535 932 there), the streaks in BIRDS' squares at max the
+same open item.
+
 ## On a DE10-Nano, 2026-12-24
 
 The first run on hardware (`docs/plan.md` 7e, "The first hour", item 2).

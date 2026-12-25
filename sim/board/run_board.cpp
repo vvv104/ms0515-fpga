@@ -673,7 +673,8 @@ public:
             while (s >> code) codes.push_back(static_cast<std::uint8_t>(std::strtoul(code.c_str(), nullptr, 8)));
             at_.emplace_back(ms * 1000 * kMasterMhz, std::move(codes));
         }
-        std::sort(at_.begin(), at_.end());
+        // by time alone, a file's lines at one time in their order
+        std::stable_sort(at_.begin(), at_.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     }
 
     // press what is due at tick t; start past what a snapshot's time left behind

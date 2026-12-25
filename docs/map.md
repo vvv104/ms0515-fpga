@@ -160,7 +160,10 @@ proves is said with it.
 4. **The chips and the board, typical delays**: `conan build .` - every
    chip against its function table, the processor in lockstep with the
    emulator's, the board from power-on, the test ROMs' pictures, the
-   drive, the keyboard, the core's machine.
+   drive, the keyboard, the core's machine.  The six tests labelled
+   `slow` take most of its half hour; CI (`.github/workflows/ci.yml`,
+   on Linux) runs the rest with `ctest -LE slow` and a minute's cases of
+   each slow one, `python tools/slow_cases.py`.
 5. **The board at its delay corners**: `conan build . -o "&:corner=min"`
    and `max` (build/min, build/max); check `MS0515_BOARD_SV` in
    `build/<corner>/CMakeCache.txt` names the corner's board.

@@ -51,6 +51,10 @@ class VerilatorConan(ConanFile):
         if self.settings.os == "Windows":
             flex = self.dependencies.build["winflexbison"]
             tc.cache_variables["WIN_FLEX_BISON"] = flex.package_folder.replace("\\", "/")
+        else:
+            # FindFLEX looks for FlexLexer.h beside a system flex; take the package's
+            flex = self.dependencies.build["flex"]
+            tc.cache_variables["FLEX_INCLUDE_DIR"] = os.path.join(flex.package_folder, "include")
         tc.generate()
 
     def build(self):
