@@ -751,10 +751,38 @@ Experiments on scratch copies of the board; the model is unchanged.
   C70 is D21 slowed by three ticks, and it moves the window the wrong
   way: with it a КР556РТ12 would need half its typical time.  Without it
   the PROMs' likely 25..35 ns land inside.
-- *Found on the way, open:* at min with D21's outputs at 3 ticks or more,
-  320 x 200 loses ~10 900 ticks **in the standard build too**; it is
-  D21.11, `СБРСС L`, not `БОРДС L`.  Not traced; it may be the min
-  corner's convention (half the typical where none is printed).
+- *Found on the way, traced:* at min with D21's outputs at 3 ticks or
+  more, 320 x 200 loses ~10 900 ticks **in the standard build too**; it
+  is D21.11, `СБРСС L`, not `БОРДС L`.  `СБРСС L` goes only to the
+  asynchronous clears of D42.1 and D37.1 (the upper column bits; D30 is
+  not cleared), once a line at the count of 800.  A slower D21 changes
+  neither the line, nor `БОРДС`, ССИ or СГИ: the clear comes a tick
+  later, and the first video fetch of the line takes the RAM row while
+  А1 still carries the count of 800.  It is a race of the row address
+  against ВАС L:
+
+| corner | address ready (ИЕ10 + D21 + CLR->Q + КП2) | ВАС L falls | margin |
+|---|---|---|---|
+| min | 5 + 20 + 8 + 6.75 = 39.75 ns | 45.3 ns | +5.6 ns |
+| typ | ~81 ns | ~124 ns | +43 ns |
+| max | ~122 ns | ~140 ns | +18 ns |
+
+  (from the counter showing 800; tASR 0).  ВАС L comes that early only
+  at min: the request (D30 -> D71 twice -> D98 -> D73 -> D43.1 D) is
+  caught by the first ТС15 L edge there (14.6 ns ahead), and missed by
+  it at typ (-12.7) and max (-38.7), which puts the whole fetch a ТС15
+  period later.  With pin 11 alone slowed the last passing D21 is 2
+  ticks at min (nominal 2), 10 at typ (nominal 5), 10 at max (nominal
+  7); min breaks at about 26 ns (the model's RU5 asks a tick of setup,
+  so it breaks at 25).  So D21 at 3 ticks among min's half-typical chips
+  is a mismatched set, not a fault of the model or of the board: the
+  mechanism is real, but it needs a fast request path beside a slower
+  PROM.  Still open: D43's setup is not modelled (14.6 ns is less than
+  an LS175's - figure not yet read from the sheet - and if the setup
+  holds there is no early phase at all); the model's CLR->Q is 1 tick
+  at every corner against the ALS161B's 8..24 ns; D31, D43 and D73 are
+  КР1533 on the boards but take К555 figures; RVK0 = 0 (address 120)
+  was not run.
 - *Other machines.*  The Spectrum clones shift pixels with the same
   К555ИР16 and know its edge race from practice: an edge stripe cured by
   picking older chips (89..90 slow, later ones and КР1533ИР16 "too
