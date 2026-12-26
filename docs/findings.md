@@ -704,6 +704,71 @@ how the К555ИР16 takes a clock fall and a MODE fall that leave the third
 state together, through D70, at the same moment - a case its sheet does
 not cover.  Both need a measurement.
 
+**The К555ИР16, the links taken apart, and the window, 2026-12-26.**
+Experiments on scratch copies of the board; the model is unchanged.
+
+- *The register's own sheet.*  TI's SN74LS295B (1976, rev. 1983;
+  `ms0515_data/docs/datasheets/sn74ls295b-ti.pdf`): MODE passes an
+  inverter and a buffer to an AND-OR select at each flip-flop, the clock
+  one inverting buffer to all four - MODE does not touch the clock path.
+  Setup of MODE to the clock 25 ns at high level, **30 ns at low**; data
+  20; hold MODE 0, data 5 (the model's comment says 10; no effect); CLK,
+  MODE and OC inputs 20 kOhm to Vcc through a diode.  The model takes 20
+  (NTE74LS295A) at max and one tick at typ and min.
+- *Rules for the register* (MODE leaving the undriven state with the
+  clock seen at its new level; MODE with no setup; a clock fall out of
+  the floating ~1.15 V not counted; their combinations): none draws Э3
+  right in both modes at every corner.  MODE seen low mends 640 x 200 at
+  typ (4882 ticks to 200, to 0 without C70) and breaks 320 x 200 at every
+  corner (~18 000): at the left edge the same event - `ВК2`..`ВК4`
+  leaving the undriven state together - must load in 320 and shift in
+  640, so no rule inside the chip serves both.
+- *Rise and fall apart (the audit's A4).*  Each link at the edge it
+  makes (SN74ALS for КР1533, SN74LS for К555; D70's enable to low,
+  tPZL, for `ВК4`), judged in continuous time, margins in ns min / typ /
+  max, MODE setup left out: 640 with C70 23 / -13 / -52, without 39 / 10
+  / -21; 320 with C70 91 / 56 / 19.  With the sheet's 30 ns setup Э3
+  loses 640 at typ without C70 too (the model with it: 4684 ticks).  The
+  conclusion stands: with C70 no split of edges finds the 13 ns; without
+  it the register's setup decides, the margin at typ under 10 ns.  (The
+  per-edge typicals of the LS257 and LS10 were taken from their means in
+  `delays.csv`, not read again from the sheets.)
+- *The 26 ticks at min without C70* are one extra clock edge as D70
+  comes on in `ВК2`'s low data phase, with MODE still seen high: a load
+  of the word already held, harmless on every line but the frame's
+  first, where it puts word 0 over the held word 8000 - as the standard
+  build and the emulator draw it.  C70 is not needed against fast chips.
+  The design does need MODE to lag the clock by at least a tick: with no
+  setup the extra edge shifts (640 ~5000) and 320 breaks everywhere.
+- *The window* (the other chips at typ; D21 and MODE setup swept, in
+  ticks; `vid320` and `vid640` both right):
+
+| | without C70 | with C70 |
+|---|---|---|
+| on the model's grid | D21 20..45 ns at setup 1 tick, 20..35 at 2 | D21 20 ns at setup 1 tick only |
+| in continuous time (setup 10 ns) | D21 17..41 ns | D21 up to 18 ns |
+
+  C70 is D21 slowed by three ticks, and it moves the window the wrong
+  way: with it a КР556РТ12 would need half its typical time.  Without it
+  the PROMs' likely 25..35 ns land inside.
+- *Found on the way, open:* at min with D21's outputs at 3 ticks or more,
+  320 x 200 loses ~10 900 ticks **in the standard build too**; it is
+  D21.11, `СБРСС L`, not `БОРДС L`.  Not traced; it may be the min
+  corner's convention (half the typical where none is printed).
+- *Other machines.*  The Spectrum clones shift pixels with the same
+  К555ИР16 and know its edge race from practice: an edge stripe cured by
+  picking older chips (89..90 slow, later ones and КР1533ИР16 "too
+  fast") or by a capacitor - on ZXM-Phoenix 12 pF with a К555ИР16 9004,
+  at least 47 pF with a 9108 (Mick, forum.tslabs.info, ZXM-Phoenix rev05,
+  2016; zx-pk.ru thread 19969).  The chip's speed spread by date code is
+  then real and wide; where that capacitor sits was not read.
+
+What the boards say against this: the owner's board has C70 bitten off
+and D70.15 on GND - someone fought this race on it; Frolov's has C70 and
+no patch, and by the model would need a PROM of ~20 ns.  Whether his
+board's 640 x 200 left edge was looked at closely (the first word one
+point late is a small thing on a TV) is a question for him.
+
 **The fit taken out; the race on the beam** (2026-11-14, -15).  The
 owner's rule: only Э3 is right, whatever his board's fixes; every rule
 of the model audited by where it came from
