@@ -777,9 +777,18 @@ Experiments on scratch copies of the board; the model is unchanged.
   so it breaks at 25).  So D21 at 3 ticks among min's half-typical chips
   is a mismatched set, not a fault of the model or of the board: the
   mechanism is real, but it needs a fast request path beside a slower
-  PROM.  Still open: D43's setup is not modelled (14.6 ns is less than
-  an LS175's - figure not yet read from the sheet - and if the setup
-  holds there is no early phase at all); the model's CLR->Q is 1 tick
+  PROM.  D43's setup is not modelled (`k555tm8.sv` takes D with no
+  setup at all).  The TI sheets ask 20 ns of data setup of an SN74LS175
+  (SDLS068A; hold 5, clear recovery 25, CLK->Q 13/16 typ, 25 max) and
+  10 ns of an SN74ALS175 (hold 0, clear recovery 6, CLK->Q 3..15 and
+  5..17).  So with a К555ТМ8 at D43, as Э3 has it, the 14.6 ns lead
+  misses the first edge and there is no early phase and no failure: at
+  min the model invents it.  With a КР1533ТМ8, as fitted boards carry
+  (Frolov's D43), the early phase is legal with 4.6 ns to spare, and
+  the address margin shrinks to about +3 ns with the faster CLK->Q
+  (rough: D31 and D73 are КР1533 there too).  None of this touches the
+  left edge of 640 x 200: that race is as open as above.  Still open
+  here: the model's CLR->Q is 1 tick
   at every corner against the ALS161B's 8..24 ns; D31, D43 and D73 are
   КР1533 on the boards but take К555 figures; RVK0 = 0 (address 120)
   was not run.
