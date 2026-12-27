@@ -1,6 +1,6 @@
 // ns4_video: the board's picture for MiSTer's video interface.  The samples
-// the bench's camera takes (sim/board/run_board.cpp) - the levels at each
-// ТС15 H rise, lines from the ССИ L fall - come out a line later, a pixel
+// - the syncs and the blanking at each ТС15 H rise, the levels kLate ticks
+// after it, lines from the ССИ L fall - come out a line later, a pixel
 // enable each, with the syncs, and the blanking split into the line's and
 // the frame's: a line with no sample unblanked is the frame's.
 #include <doctest/doctest.h>
@@ -15,6 +15,7 @@ namespace {
 
 constexpr int kSamples = 960;           // a line: 64 us at 15 MHz
 constexpr int kTicks = 8;               // a sample: 8 master ticks (15 MHz of 120)
+constexpr int kLate = 4;                // the levels' tick after the rise (ns4_video's LATE)
 
 // what the board puts out at one sample
 struct In {
@@ -39,14 +40,16 @@ public:
         m_.eval();
     }
 
-    // one sample: ТС15 H high for half of it, rising at its start
+    // one sample: ТС15 H high for half of it, rising at its start; its
+    // levels only at tick kLate, their complement at every other tick
     void sample(const In& in)
     {
         for (int k = 0; k < kTicks; ++k) {
-            m_.blue = in.blue;
-            m_.red = in.red;
-            m_.green = in.green;
-            m_.bright = in.bright;
+            const bool own = k == kLate;
+            m_.blue = in.blue == own;
+            m_.red = in.red == own;
+            m_.green = in.green == own;
+            m_.bright = in.bright == own;
             m_.ssi_n = in.ssi_n;
             m_.ksi_n = in.ksi_n;
             m_.sgi_n = in.sgi_n;

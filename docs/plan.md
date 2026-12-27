@@ -301,7 +301,10 @@ The second printed board, `ns4-vvv104`, is gone.
        **Groundwork** (`rtl/parts/`): the video - `ns4_video.sv` puts the
        board's lines out a line late, a pixel enable per sample, so that
        the frame's blanking, on one wire with the line's on the board, is
-       told apart; from power-on every pixel matches the camera's sample.
+       told apart; from power-on every pixel matches the camera's sample
+       (the syncs at the ТС15 H rise, the levels 4 ticks on, where they
+       stand: docs/findings.md, "The core's picture"), and the frame is
+       the emulator's picture of the test ROMs, sample for sample.
        The drive, reading - `mc5305.sv` loads the track under the head
        from MiSTer's block device and makes its bytes and their MFM as
        they pass, tick for tick the bench's drive once settled after a

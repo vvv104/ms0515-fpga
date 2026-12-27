@@ -1372,3 +1372,38 @@ models, tick for tick, with resets in the middle of an answer
 D80.5 back on Э3's net.  Built by Quartus the bridge costs 553 ALMs and
 no block memory (14 307 ALMs, 34 %; 1 643 857 bits as before), the
 master clock still met with 0.464 ns of setup slack.
+
+## The core's picture: sampled at the rise (hardware, 2026-12-27)
+
+On a DE10-Nano the core showed Saboteur 2's title and menu (320 x 200)
+with a one-point vertical stripe at the left edge of every cell whose
+colours differ from its left neighbour's, and the whole picture one
+point right of the emulator's.  Against the emulator's picture of the
+same screen, MiSTer's screenshot had 524 points wrong on the title and
+99 on the menu's picture, all at x mod 16 = 0.  The owner, who knew the
+machine, holds the emulator's picture right.  D70.15's switch (On GND,
+As drawn) changed nothing.
+
+Not the board's model: both register sets load each word together (the
+points' clock ВК2 6 ticks before the next ТС15 H rise, the attributes'
+ВК3 5, MODE ВК4 4).  But the points take a longer way to the DAC's
+inputs (D49's QD, D85, D39, then D63's select at 22 ns, against D63's
+data at 13.5 ns), so the new attributes stand there 3 ticks (25 ns)
+before the new point: the lead `docs/timing.md` ("Corners") already
+lists.  `ns4_video` took its sample at the ТС15 H rise, inside those 25
+ns: the old point in the new colours became a whole 67 ns point, and
+each point the one before it.  On the model the levels stand for ticks
+4..6 after the rise on the typical board, 0..4 at min, 2 at max.
+`ns4_video` now takes the syncs and the blanking at the rise, as before,
+and the levels 4 ticks after it (`LATE`).  The bench's camera votes over
+the point instead (`frame_grab.h`, since 2026-11-15); the module had
+been left sampling at the rise, and its test compared it with a camera
+sampling the same way, never with the emulator.  Now the core's frame is
+held to the emulator's picture of `vid320` and `vid640` sample for
+sample (`test_parts`, "the core shows ...": 4222 and 200 wrong before),
+at typ only - the core is built from it; min passes too, max loses the
+right edge's last point on 164 lines (its levels stand at tick 2 only).
+
+By the model the real board has the 25 ns too (the sheets' typical
+delays, no chip measured); the owner remembers no stripes, so on its
+monitor they did not show - an inference, not a measurement.
