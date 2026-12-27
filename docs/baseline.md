@@ -105,6 +105,33 @@ Open from this run:
    needs a keyboard, as do the disk images and everything after item 2
    of the first hour.
 
+**With a keyboard, 2026-12-27.**  The card made again: Mr. Fusion
+v2.10, `ms0515.rbf` of v1.1 (SHA-256 the release's, fc121ea5...7084),
+the six diskettes of ms0515-software `disks-2026.11.20-1` (each the
+release's SHA-256) in `games/MS0515/`, ROM-A and ROM-B beside them.
+A plain low-speed USB keyboard straight on the OTG adapter is never
+enabled by the port ("Cannot enable", then the port powered off); a
+high-speed flash drive and a Logitech Unifying receiver (full speed)
+on the same adapter enumerate at once, so the port is sound and a
+low-speed keyboard wants a hub.
+
+- Item 2's video info: MiSTer's `video_info` showed nothing on the
+  screen nor on the console; the menu's «Frame rate» does switch the
+  mode - with integer scaling the picture is largest at 72 Hz,
+  smallest at 50 Hz, between at 60 Hz, as 262, 312 and 260 lines
+  give.  The figures stay unread.
+- Item 3, the left edge: ОСА from `games.dsk`, `DIR`, screenshots by
+  MiSTer itself (`echo screenshot > /dev/MiSTer_cmd`), 640 x 238, with
+  «D70.15» on GND and then as drawn
+  (`docs/evidence/d70-left-edge`, pictures 11 and 12).  They differ in
+  766 points, all in points 1..16 of a line; one rule gives every one
+  of them: the first word's first point shown twice, the rest of the
+  word a point right, its 16th point lost.  From point 17 on the two
+  frames are the same.  The core on hardware draws what the model drew
+  (6b) - which is the model's answer again, not a real board's.
+
+The rest of the first hour (items 4..8) is still to do.
+
 ## The walk of 2026-11-18..19
 
 **Walked 2026-11-18..19** on commit f88960c (trees: `rtl` 3bdfc69,

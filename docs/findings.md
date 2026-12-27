@@ -792,6 +792,14 @@ Experiments on scratch copies of the board; the model is unchanged.
   at every corner against the ALS161B's 8..24 ns; D31, D43 and D73 are
   КР1533 on the boards but take К555 figures; RVK0 = 0 (address 120)
   was not run.
+- *On hardware, 2026-12-27.*  The core on a DE10-Nano, ОСА's `DIR`
+  in 640 x 200, MiSTer's own screenshots with «D70.15» on GND and as
+  drawn (`docs/evidence/d70-left-edge`, pictures 11 and 12): 766
+  points differ, all in points 1..16 of each line, every one by the
+  same rule - the first point twice, the rest of the word a point
+  right, the 16th lost - and nothing from point 17 on.  The FPGA draws
+  what the simulation drew; a real board's screen is still the answer
+  that is missing.
 - *Other machines.*  The Spectrum clones shift pixels with the same
   К555ИР16 and know its edge race from practice: an edge stripe cured by
   picking older chips (89..90 slow, later ones and КР1533ИР16 "too
