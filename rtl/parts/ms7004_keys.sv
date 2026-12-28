@@ -71,9 +71,16 @@ module ms7004_keys
     logic [7:0]  pos;
     logic        stood, looked;         // the head has stood a tick, two: found and pos are its
 
+    // the character table as a ROM in block memory, by {code, Shift, РУС}:
+    // as logic its lookup was most of a 120 MHz tick
+    logic [10:0] characters [2048];
+    initial
+        for (int i = 0; i < 2048; i++)
+            characters[i] = character(i[10:2], i[1], i[0]);
+
     always_ff @(posedge clk) begin
         ev_q <= ev[8:0];
-        found <= character(ev_q, pc_shift, rus);
+        found <= characters[{ev_q, pc_shift, rus}];
         pos <= position(ev_q);
         stood <= !empty;
         looked <= stood && !empty;
