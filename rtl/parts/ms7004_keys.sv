@@ -67,6 +67,17 @@ module ms7004_keys
     logic [1:0]  need;                  // ВР: 0 as the PC's Shift, 1 let go, 2 pressed
     logic        lat;                   // РУС/ЛАТ turned over for the keys down
     logic        ms_shift, lat_down;
+    // ВР as the matrix has it, and how long it has stood: the firmware
+    // reports ВР let go (263) after a key pressed 20 ms later in some phases
+    // of its loop - the key then taken shifted (Shift then ; came as *) -
+    // and a key 2-5 ms after ВР pressed before ВР's 256; 40 ms and 10 ms
+    // were always enough on it.  A character's key waits three steps after
+    // ВР let go, one after it pressed.
+    localparam int SETTLE_UP = 3 * STEP;
+    logic        vr_was;
+    logic [23:0] vr_age;
+    logic        settled;
+    assign settled = vr_was ? vr_age >= 24'(STEP) : vr_age >= 24'(SETTLE_UP);
     // the characters' keys down: held together as by position, so long as
     // they want ВР alike and РУС/ЛАТ as it stands (the firmware takes three
     // keys; the matrix carries what is held, as by position)
@@ -111,6 +122,9 @@ module ms7004_keys
             fifo[tail] <= {ps2_key[9], ps2_key[8:0]};
             tail <= tail + 3'd1;
         end
+        vr_was <= !mode && ms_shift;
+        if ((!mode && ms_shift) != vr_was) vr_age <= '0;
+        else if (vr_age != 24'(SETTLE_UP)) vr_age <= vr_age + 1'b1;
         if (wait_n != '0)
             wait_n <= wait_n - 1'b1;
         else
@@ -172,12 +186,14 @@ module ms7004_keys
                     lat <= found[0];
                     st <= found[0] ? LAT_PRESS : SET_SHIFT;
                 end else if (fits(found[0], found[2:1])) begin    // on top, as by position
-                    next_event();
-                    if (down != '1) begin
-                        down[free] <= 1'b1;
-                        codes[free] <= ev[8:0];
-                        places[free] <= found[9:3];
-                        pause(IDLE);
+                    if (settled) begin
+                        next_event();
+                        if (down != '1) begin
+                            down[free] <= 1'b1;
+                            codes[free] <= ev[8:0];
+                            places[free] <= found[9:3];
+                            pause(IDLE);
+                        end
                     end
                 end else begin                                    // the held ones up first
                     down <= '0;
@@ -190,7 +206,7 @@ module ms7004_keys
                 ms_shift <= need == 2'd0 ? pc_shift : need == 2'd2;
                 pause(PRESS);
             end
-            PRESS: begin
+            PRESS: if (settled) begin
                 down[0] <= 1'b1;
                 codes[0] <= cur;
                 places[0] <= place;
