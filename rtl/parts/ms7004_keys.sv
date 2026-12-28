@@ -156,7 +156,8 @@ module ms7004_keys
     // a character's key held with the ones down: ВР as it stands, РУС/ЛАТ
     // not turned over for any of them
     function automatic logic fits(logic turn, logic [1:0] want);
-        return !turn && !lat && (want == 2'd0 ? pc_shift == ms_shift : (want == 2'd2) == ms_shift);
+        logic vr = want == 2'd0 ? pc_shift : want == 2'd2;
+        return !turn && !lat && !(vr ^ ms_shift);
     endfunction
 
     task automatic let_go_of(logic [8:0] code);

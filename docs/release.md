@@ -3,11 +3,11 @@
 The files attached to a release of this repository
 (https://github.com/vvv104/ms0515-fpga/releases), made from the commit
 its tag names, so they can be used without Quartus or KiCad.  How to
-make them again and publish a release is at the end.  The core met
-timing and runs the systems on the model; on a DE10-Nano it has passed
-the ROM's self-test (2026-12-24), the systems on hardware are still to
-come.  The printed boards pass their checks and have not been built
-(`docs/baseline.md`).
+make them again and publish a release is at the end.  The core meets
+timing and, on a DE10-Nano (2026-12-24..28), runs Omega, ОСА, Mihin's
+and Rodionov's systems, the RAM-disk module and the games, with the
+keyboard checked key by key.  The printed boards pass their checks and
+have not been built (`docs/baseline.md`).
 
 | File | What it is |
 |---|---|
