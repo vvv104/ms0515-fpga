@@ -160,6 +160,17 @@ whole (`ms0515-disk dir`); BIRDS2.SAV, BIRDS.SAV and ms0515-software's
 module's RAM kept a file whole on hardware, and the core wrote a new
 file into the card's image.
 
+**Saboteur 2's load, 2026-12-28** (item 7), the same core, ROM-B, by a
+stopwatch started with the Return after `SABOT2`.  On the very diskette
+the model loaded it from (`build/games3/games.dsk`, DEC's RT11SJ and
+DZ.SYS, SHA-256 d78df64b...31e5, put on the card as `games-model.dsk`):
+the girl's title picture at about 1.8 s (the model: 1.79), the menu's
+picture in its place at 24 s (the model: 24.75).  The board loads a
+block a turn of the diskette, as the model does (open item 9 of the
+walk below).  On ms0515-software's `games.dsk` (ОСА's MON8SJ and its
+own DZ.SYS, SABOT2.DAT from block 218, not 183) the menu's picture came
+at 26.96 s: another handler and another place on the diskette.
+
 The rest of the first hour (items 4..8) is still to do.
 
 ## The walk of 2026-11-18..19
