@@ -209,3 +209,5 @@ Open, and asked of the owners of working machines:
 | `8-timing-left-edge.png` | the race drawn with the datasheets' typical delays, in ns from the ТС15 H edge that steps D30 at the end of the load pulse |
 | `9-radon17-video-chain.jpg` | Radon17's board (`photos/radon17-ns4`, 2024-10-20, turned half round), D70 К555КП11 with R24..R26 and the factory's white wire on pin 11, D71 К555ЛИ6, the registers К555ИР16 (9103), D57 КР1533ИР23, the video counters КР1533ИЕ10 (8910, 9001) and КР1533ТМ2 |
 | `10-radon17-proms-d14.jpg` | the same board at D21 (СТРВ) and D13 (КДРВ), their factory paper labels, D14 КР1533ЛА3 (9002) beside them and the КР1533ИЕ10 counters above |
+| `11-core-de10-on-gnd.png` | the core on a DE10-Nano (2026-12-27, MiSTer's own screenshot, 640 x 238 as the scaler takes it): ОСА's `DIR` of `games.dsk` in 640 x 200, the menu's «D70.15» on GND (the owner's board) |
+| `12-core-de10-as-drawn.png` | the same screen a minute later, «D70.15» as drawn (Э3, C70 fitted): it differs from picture 11 in 766 points, all in points 1..16 of each line - the word's first point twice, the rest a point right, its 16th lost - and in nothing from point 17 on |

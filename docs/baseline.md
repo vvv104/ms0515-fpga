@@ -105,6 +105,110 @@ Open from this run:
    needs a keyboard, as do the disk images and everything after item 2
    of the first hour.
 
+**With a keyboard, 2026-12-27.**  The card made again: Mr. Fusion
+v2.10, `ms0515.rbf` of v1.1 (SHA-256 the release's, fc121ea5...7084),
+the six diskettes of ms0515-software `disks-2026.11.20-1` (each the
+release's SHA-256) in `games/MS0515/`, ROM-A and ROM-B beside them.
+A plain low-speed USB keyboard straight on the OTG adapter is never
+enabled by the port ("Cannot enable", then the port powered off); a
+high-speed flash drive and a Logitech Unifying receiver (full speed)
+on the same adapter enumerate at once, so the port is sound and a
+low-speed keyboard wants a hub.
+
+- Item 2's video info: MiSTer's `video_info` showed nothing on the
+  screen nor on the console; the menu's «Frame rate» does switch the
+  mode - with integer scaling the picture is largest at 72 Hz,
+  smallest at 50 Hz, between at 60 Hz, as 262, 312 and 260 lines
+  give.  The figures stay unread.
+- Item 3, the left edge: ОСА from `games.dsk`, `DIR`, screenshots by
+  MiSTer itself (`echo screenshot > /dev/MiSTer_cmd`), 640 x 238, with
+  «D70.15» on GND and then as drawn
+  (`docs/evidence/d70-left-edge`, pictures 11 and 12).  They differ in
+  766 points, all in points 1..16 of a line; one rule gives every one
+  of them: the first word's first point shown twice, the rest of the
+  word a point right, its 16th point lost.  From point 17 on the two
+  frames are the same.  The core on hardware draws what the model drew
+  (6b) - which is the model's answer again, not a real board's.
+
+**The clock, 2026-12-28**, on the core of b4d91ce (SHA-256
+296d1310...4acf): `devel.dsk` booted with ROM-B, `TIME` typed twice, the
+second Enter a minute after the first by a stopwatch started on the
+first.  The system's clock counts frames, 50 a second, so the frame
+rate is the clock's gain:
+
+| «Frame rate» | `TIME` | System seconds in a minute | Expected |
+|---|---|---|---|
+| 72 Hz (the default, E3) | 00:01:53, 00:03:18 | 85 | 85.9 (262 lines, 13.97 ms a frame) |
+| 50 Hz | 00:07:22, 00:08:22 | 60 | 60 (312 lines, 20 ms) |
+
+Each reading drops its fraction of a second, so a difference is good to
+one second: 70.8 +- 0.8 Hz at the default, the 71.6 Hz of the model's
+262 lines; 50 Hz exactly.  This stands for item 2's unread video info.
+ОСА's clock does not run (`TIME` stays 00:00:00, in the emulator too);
+that its monitor leaves the timer's interrupt off is an inference, not
+read in its code.
+
+**The RAM disk and a write, 2026-12-28** (item 8's module, item 7's
+write), the same core: «RAM disk module» on in the menu, `omega-ex.dsk`
+(Omega SJ(S) V05.04 with EX.SYS) booted with ROM-B, then
+`INIT/NOQUERY EX0:`, `COPY BIRDS.SAV EX0:`, `DIR EX0:` (BIRDS.SAV 26
+blocks, 982 free) and `COPY EX0:BIRDS.SAV DK:BIRDS2.SAV`.  The image
+fetched from the card over the console (SHA-256 the same on both
+sides, f662ec91...926a) lists BIRDS2.SAV at block 413, its directory
+whole (`ms0515-disk dir`); BIRDS2.SAV, BIRDS.SAV and ms0515-software's
+`software/games/BIRDS.SAV` are the same bytes (c6dde7f7...e69c).  The
+module's RAM kept a file whole on hardware, and the core wrote a new
+file into the card's image.
+
+**Saboteur 2's load, 2026-12-28** (item 7), the same core, ROM-B, by a
+stopwatch started with the Return after `SABOT2`.  On the very diskette
+the model loaded it from (`build/games3/games.dsk`, DEC's RT11SJ and
+DZ.SYS, SHA-256 d78df64b...31e5, put on the card as `games-model.dsk`):
+the girl's title picture at about 1.8 s (the model: 1.79), the menu's
+picture in its place at 24 s (the model: 24.75).  The board loads a
+block a turn of the diskette, as the model does (open item 9 of the
+walk below).  On ms0515-software's `games.dsk` (ОСА's MON8SJ and its
+own DZ.SYS, SABOT2.DAT from block 218, not 183) the menu's picture came
+at 26.96 s: another handler and another place on the diskette.
+
+**Omega, the other systems, an hour, 2026-12-28**, the same core:
+
+- Item 4: `omega-ex.dsk` with the module in, ROM-B: `DIR`, `SET SL ON`,
+  a line typed, edited with the arrows and Backspace, taken, and called
+  back by the up arrow - all as on the emulator.  With the module out
+  the same diskette boots, and then no key is taken (F12, MiSTer's
+  own, still is): EX.SYS's installation check writes the module's
+  addresses, which without the green wire reach D9 and stop the
+  keyboard's baud clock - what the model showed (open item 1 of the
+  2026-11-05..06 walk).  Diskettes without EX.SYS (`games.dsk`,
+  `devel.dsk`) keep the keyboard with the module out.
+- Item 5: Mihin's OS-16SJ (`mihin.dsk`, ROM-B) boots and runs its
+  startup (AutoTeacher's menu), `DIR` answers; Rodionov's RT15SJ
+  (`rodionov.dsk`, ROM-A, which its terminal driver needs) boots past
+  its copy protection into ROSA Commander v1.3.
+- Item 8's hour: left in ROSA Commander for 59 minutes (MiSTer's own
+  clock between two screenshots), then BLUE.SAV copied to EE by the
+  commander; the image fetched from the card (eac1737f...9a17) holds EE
+  at block 767, byte for byte BLUE.SAV.  The screen was not watched in
+  between.
+
+- Item 6, the keyboard (a Logitech MX Keys, ISO layout, through its
+  Unifying receiver), on Omega at the prompt, screenshots by MiSTer:
+  by character, ЛАТ, the digits, letters and signs of every row with and
+  without Shift come as their caps say - letters capital without ВР and
+  small with it (ФКС off), `$` and `^` drawn ¤ and ↑ by the machine's
+  font, `` ` `` giving ' (no backtick on the МС 7004) and with Shift ~
+  (the font's double stroke, the emulator's alike); РУС (right Alt) the
+  ЙЦУКЕН rows small, with Shift capital, where capital Ъ is KOI-7's 177
+  and rubs out the character before it; by position `]` is Ъ (`_`, with
+  ВР a rubout); CapsLock (ФКС) turns the Latin letters' case over;
+  Ctrl+U (СУ) kills the line; a key held repeats after a pause, the
+  click on the repeats only.  The ISO keyboard's extra key by the left
+  Shift is not in the core's table and gives nothing.  The МС 7004's
+  lamps are not seen in the core.
+
+The first hour is walked to its end; open: Manic Miner's diagonal.
+
 ## The walk of 2026-11-18..19
 
 **Walked 2026-11-18..19** on commit f88960c (trees: `rtl` 3bdfc69,

@@ -74,9 +74,10 @@ module mc5305 (
     logic [1:0]  indexes, indexes_n;
     logic [25:0] since, since_n;
     logic        wrap;
+    logic        cell_end;              // tick_at == CELL_LAST, registered from tick_at_n
 
     assign on = !motor;
-    assign wrap = byte_at == BYTES_LAST && cell_at == 4'd15 && tick_at == CELL_LAST;
+    assign wrap = byte_at == BYTES_LAST && cell_at == 4'd15 && cell_end;
     always_comb begin
         turning_n = on;
         {byte_at_n, cell_at_n, tick_at_n} = {byte_at, cell_at, tick_at};
@@ -89,8 +90,8 @@ module mc5305 (
         end else if (!on) begin                         // stopped: the turn will start at the index
             {byte_at_n, cell_at_n, tick_at_n} = '0;
         end else begin
-            tick_at_n = tick_at == CELL_LAST ? 8'd0 : tick_at + 1'b1;
-            if (tick_at == CELL_LAST) begin
+            tick_at_n = cell_end ? 8'd0 : tick_at + 1'b1;
+            if (cell_end) begin
                 cell_at_n = cell_at + 1'b1;
                 if (cell_at == 15)
                     byte_at_n = byte_at == BYTES_LAST ? 13'd0 : byte_at + 1'b1;
@@ -104,6 +105,7 @@ module mc5305 (
     always_ff @(posedge clk) begin
         turning <= turning_n;
         {byte_at, cell_at, tick_at} <= {byte_at_n, cell_at_n, tick_at_n};
+        cell_end <= tick_at_n == CELL_LAST;
         indexes <= indexes_n;
         since <= since_n;
     end
@@ -262,8 +264,8 @@ module mc5305 (
     logic [12:0] pos, pos_n;
     logic        last;                  // the data bit before
     logic        ahead;                 // the next byte is made
-    logic [7:0]  next_byte;
-    logic [1:0]  next_mark;
+    logic        next_last;             // its last data bit
+    logic [15:0] next_cells;            // its cells: pos and last stand till it shifts in
     logic        shift;
     logic        synced_track;          // the source makes the track loaded
 
@@ -285,7 +287,7 @@ module mc5305 (
         pos_n = pos;
         if (shift) begin
             pos_n = pos == BYTES_LAST ? 13'd0 : pos + 1'b1;
-            cells_n = mfm(next_byte, next_mark, pos == BYTES_LAST ? 1'b0 : last);
+            cells_n = next_cells;
         end
     end
     assign restart = !loading && have && loaded == key && !synced_track;
@@ -294,12 +296,12 @@ module mc5305 (
         cells <= cells_n;
         pos <= pos_n;
         if (shift) begin
-            last <= next_byte[0];
+            last <= next_last;
             ahead <= 1'b0;
         end
         if (made) begin
-            next_byte <= made_byte;
-            next_mark <= made_mark;
+            next_last <= made_byte[0];
+            next_cells <= mfm(made_byte, made_mark, pos == BYTES_LAST ? 1'b0 : last);
             ahead <= 1'b1;
         end
         if (restart) begin

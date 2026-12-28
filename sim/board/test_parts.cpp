@@ -5,8 +5,10 @@
 #include <verilated.h>
 
 #include "Vns4.h"
+#include "Vns4_video.h"
 #include "cpu_writes.h"
 #include "beam_compare.h"
+#include "screen_compare.h"
 #include "frame_rate.h"
 #include "power.h"
 #include "rom_socket.h"
@@ -259,6 +261,74 @@ TEST_CASE("video: 640 x 200 in the border's colour, as the emulator's picture of
 // (docs/findings.md, D70; ms0515_data/docs/nc4-model-audit.md).  Marked
 // may_fail: the standard build is the owner's fix, which has no race (the
 // tests above); these stay as the record of Э3 as drawn.
+namespace {
+
+// The picture as the core shows it: the board's outputs through ns4_video
+// (rtl/parts), its lines from the line sync's rise and a sample a pixel
+// enable, a whole frame two frames after the program's end mark, against
+// the emulator's picture of the same memory - every sample, to the sample.
+// The core is built from the typical board only, so at a corner these are
+// passed over, as test_machine's are (at max the levels stand at tick 2
+// only, and the right edge's last point is lost: docs/findings.md).
+// No majority, no slack for the attributes' lead: what the module puts out
+// is what MiSTer shows.
+void core_picture_as_emulator(const std::string& rom_name, std::uint64_t ms)
+{
+    Bench b(rom_name);
+    auto video = std::make_unique<Vns4_video>();
+    std::vector<std::vector<std::uint8_t>> frame;
+    int frames_after = 0;
+    bool hs_was = false, vs_was = false;
+    b.run_ms(ms, [&](Vns4& m) {
+        Vns4_video& v = *video;
+        v.ts15 = m.n_TS15_H;
+        v.blue = m.n_SC_H;
+        v.red = m.n_KC_H;
+        v.green = m.n_ZC_H;
+        v.bright = m.nx_D69_9;
+        v.ssi_n = m.n_SSI_L;
+        v.ksi_n = m.n_KSI_L;
+        v.sgi_n = m.n_SGI_L;
+        v.clk = 0;
+        v.eval();
+        v.clk = 1;
+        v.eval();
+        if (!v.ce_pix) return;
+        if (v.vs && !vs_was && b.writes.word_at(01000) == std::optional<std::uint16_t>(052525))
+            ++frames_after;
+        vs_was = v.vs != 0;
+        if (frames_after != 2) return;
+        if (v.hs && !hs_was) frame.emplace_back();
+        hs_was = v.hs != 0;
+        if (frame.empty()) return;
+        const bool bright = v.r == 255 || v.g == 255 || v.b == 255;
+        frame.back().push_back(static_cast<std::uint8_t>((v.b ? 1 : 0) | (v.r ? 2 : 0) | (v.g ? 4 : 0) |
+                                                         (bright ? 8 : 0)));
+    });
+    REQUIRE(frame.size() > 200);
+    const auto emu = emulator_after(rom_name);
+    const ScreenCompare c = compare_screen(frame, board_get_vram(emu.get()), board_is_hires(emu.get()),
+                                           board_get_border_color(emu.get()), 79, 79, 0);
+    INFO("area at sample " << c.dx << ", line " << c.dy << "; first at point " << c.first_x << ", line "
+                           << c.first_y << ": " << c.got << ", the emulator's " << c.want);
+    CHECK(c.differ == 0);
+}
+
+}  // namespace
+
+// The two pictures as the core shows them on MiSTer (hardware, 2026-12-27:
+// a one-point stripe at every 320 x 200 cell's left edge where the
+// neighbours' colours differ, docs/findings.md).
+TEST_CASE("video: the core shows 320 x 200 as the emulator, every sample" * doctest::skip(kCorner))
+{
+    core_picture_as_emulator("vid320.rom", 420);
+}
+
+TEST_CASE("video: the core shows 640 x 200 as the emulator, every sample" * doctest::skip(kCorner))
+{
+    core_picture_as_emulator("vid640.rom", 420);
+}
+
 TEST_CASE("video: Э3's board draws 320 x 200 as the emulator" * doctest::may_fail())
 {
     picture_as_emulator("vid320.rom", 420, true);

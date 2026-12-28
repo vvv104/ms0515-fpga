@@ -118,7 +118,7 @@ ms0515_test(test_exdisk board/test_exdisk.cpp Vns4_ext)
 target_compile_definitions(test_exdisk PRIVATE MS0515_FIRMWARE_DIR="${PROJECT_SOURCE_DIR}/firmware")
 
 # the parts the software leaves alone, worked by test ROMs (firmware/tests)
-ms0515_test(test_parts board/test_parts.cpp Vns4 ms0515_core)
+ms0515_test(test_parts board/test_parts.cpp Vns4 Vns4_video ms0515_core)
 target_compile_definitions(test_parts PRIVATE MS0515_FIRMWARE_DIR="${PROJECT_SOURCE_DIR}/firmware")
 
 ms0515_test(test_reference reference/test_reference.cpp ms0515_core)

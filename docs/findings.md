@@ -651,6 +651,169 @@ and passes every picture at every corner; on the new printed board it is
 made by hand at assembly, on the 1991 copper (`docs/pcb/fab.md`).  Э3's
 race stays open as a record.
 
+**The boards' own chips, 2026-12-25** (variant boards only, the model
+left as the documents have it).  Every substitute of `netlist/fitted.csv`
+(the owner's board) or of Frolov's rows in `fitted-others.csv` given its
+fitted type's delay (the КР1533 rows delays.csv lacks taken from the
+SN74ALS sheets the same way; Frolov's D47, not read, run both as К555ТМ2
+and КР1533ТМ2), at the three corners; the four `video:` cases of
+`test_parts.cpp`, and the video's lost requests over Omega's boot:
+
+| Chips | Corner | Requests lost after power-on | Э3 as drawn | Standard build |
+|---|---|---|---|---|
+| ПЭ3's (the model) | typ | 0 | 640 x 200's first word a point late | right |
+| the owner's, Frolov's | typ | 0 | the same | right |
+| ПЭ3's | max | 9449 | point 0 only | right |
+| Frolov's (D47 either) | max | 0 | point 0 only | right |
+| the owner's | max | 0 | 640 x 200's first word wrong, all 200 lines | right |
+| any | min | 0 | right | right |
+
+(At min the ALS sheets' minimums, 2..2.5 ns, round to no tick and break
+the whole picture, the zero-delay fault of `docs/timing.md`; with them
+raised to one tick every case is exact.)  So with the chips the boards
+carry no video request is lost at any corner, and the standard build is
+right with every set at every corner.  At max the owner's set makes Э3's
+race worse, and it is D31: Frolov's D15, D43 and D47 are КР1533 as the
+owner's, his D31 К555ЛА4 as ПЭ3's, and his board draws as the model
+does; the owner's КР1533ЛА4 there brings `ТС15 L`, and so `ВК2`, earlier,
+before D70 is on - and the owner's is the board with D70.15 on GND.
+What stays open is the same as before: at the typical delays Э3 as drawn
+loses the race with Frolov's chips too, where his board, without the
+wire, drew 640 x 200 right.
+
+**The race's parts read again, 2026-12-26.**  At full resolution
+(`mc0515-ed-djvu/hi`): ПЭ3 p23 «C5,C6,C70 К10-17-1/Б/-М47-100 пФ±10%»,
+p25 R39 among the seventeen «С1-4-0,125-1 кОм±5%»; Э3 sheet 4 (p21):
+`БОРДС L` from D21.14 to R39 (+5 V) and C70 (ground), D14.1 the NAND of
+`БОРДС L` and `БОРДК L`, its pin 3 on D70.15 (EO) and on to D74.1 - as
+the netlist has them.  What a link alone would have to be to win the
+race with C70 (the continuous-time figures above: D70 on 14..19 ns after
+`ВК2`'s fall, 6..11 ns before it without C70, so 20..25 ns to find):
+
+| Link | Taken | Alone it would have to be | |
+|---|---|---|---|
+| D21, КР556РТ12 | 33..40 ns | 10..15 ns | a third of the Am27S32's typical; the Soviet tables give 60 at most |
+| R39 and C70 | 23 ns | 0..3 ns | C70 as if not there; its value and place are read right |
+| D70's enable | 15..17 ns | below 0 | |
+| К555ИР16's MODE setup | 1 tick | even 0 is short | D70 comes on after the fall |
+
+No link alone does it within its spread: only all of them at once at
+their fast ends, or a mechanism the model has wrong.  The reading of the
+board is off the list; what is left is the PROM's real access time and
+how the К555ИР16 takes a clock fall and a MODE fall that leave the third
+state together, through D70, at the same moment - a case its sheet does
+not cover.  Both need a measurement.
+
+**The К555ИР16, the links taken apart, and the window, 2026-12-26.**
+Experiments on scratch copies of the board; the model is unchanged.
+
+- *The register's own sheet.*  TI's SN74LS295B (1976, rev. 1983;
+  `ms0515_data/docs/datasheets/sn74ls295b-ti.pdf`): MODE passes an
+  inverter and a buffer to an AND-OR select at each flip-flop, the clock
+  one inverting buffer to all four - MODE does not touch the clock path.
+  Setup of MODE to the clock 25 ns at high level, **30 ns at low**; data
+  20; hold MODE 0, data 5 (the model's comment says 10; no effect); CLK,
+  MODE and OC inputs 20 kOhm to Vcc through a diode.  The model takes 20
+  (NTE74LS295A) at max and one tick at typ and min.
+- *Rules for the register* (MODE leaving the undriven state with the
+  clock seen at its new level; MODE with no setup; a clock fall out of
+  the floating ~1.15 V not counted; their combinations): none draws Э3
+  right in both modes at every corner.  MODE seen low mends 640 x 200 at
+  typ (4882 ticks to 200, to 0 without C70) and breaks 320 x 200 at every
+  corner (~18 000): at the left edge the same event - `ВК2`..`ВК4`
+  leaving the undriven state together - must load in 320 and shift in
+  640, so no rule inside the chip serves both.
+- *Rise and fall apart (the audit's A4).*  Each link at the edge it
+  makes (SN74ALS for КР1533, SN74LS for К555; D70's enable to low,
+  tPZL, for `ВК4`), judged in continuous time, margins in ns min / typ /
+  max, MODE setup left out: 640 with C70 23 / -13 / -52, without 39 / 10
+  / -21; 320 with C70 91 / 56 / 19.  With the sheet's 30 ns setup Э3
+  loses 640 at typ without C70 too (the model with it: 4684 ticks).  The
+  conclusion stands: with C70 no split of edges finds the 13 ns; without
+  it the register's setup decides, the margin at typ under 10 ns.  (The
+  per-edge typicals of the LS257 and LS10 were taken from their means in
+  `delays.csv`, not read again from the sheets.)
+- *The 26 ticks at min without C70* are one extra clock edge as D70
+  comes on in `ВК2`'s low data phase, with MODE still seen high: a load
+  of the word already held, harmless on every line but the frame's
+  first, where it puts word 0 over the held word 8000 - as the standard
+  build and the emulator draw it.  C70 is not needed against fast chips.
+  The design does need MODE to lag the clock by at least a tick: with no
+  setup the extra edge shifts (640 ~5000) and 320 breaks everywhere.
+- *The window* (the other chips at typ; D21 and MODE setup swept, in
+  ticks; `vid320` and `vid640` both right):
+
+| | without C70 | with C70 |
+|---|---|---|
+| on the model's grid | D21 20..45 ns at setup 1 tick, 20..35 at 2 | D21 20 ns at setup 1 tick only |
+| in continuous time (setup 10 ns) | D21 17..41 ns | D21 up to 18 ns |
+
+  C70 is D21 slowed by three ticks, and it moves the window the wrong
+  way: with it a КР556РТ12 would need half its typical time.  Without it
+  the PROMs' likely 25..35 ns land inside.
+- *Found on the way, traced:* at min with D21's outputs at 3 ticks or
+  more, 320 x 200 loses ~10 900 ticks **in the standard build too**; it
+  is D21.11, `СБРСС L`, not `БОРДС L`.  `СБРСС L` goes only to the
+  asynchronous clears of D42.1 and D37.1 (the upper column bits; D30 is
+  not cleared), once a line at the count of 800.  A slower D21 changes
+  neither the line, nor `БОРДС`, ССИ or СГИ: the clear comes a tick
+  later, and the first video fetch of the line takes the RAM row while
+  А1 still carries the count of 800.  It is a race of the row address
+  against ВАС L:
+
+| corner | address ready (ИЕ10 + D21 + CLR->Q + КП2) | ВАС L falls | margin |
+|---|---|---|---|
+| min | 5 + 20 + 8 + 6.75 = 39.75 ns | 45.3 ns | +5.6 ns |
+| typ | ~81 ns | ~124 ns | +43 ns |
+| max | ~122 ns | ~140 ns | +18 ns |
+
+  (from the counter showing 800; tASR 0).  ВАС L comes that early only
+  at min: the request (D30 -> D71 twice -> D98 -> D73 -> D43.1 D) is
+  caught by the first ТС15 L edge there (14.6 ns ahead), and missed by
+  it at typ (-12.7) and max (-38.7), which puts the whole fetch a ТС15
+  period later.  With pin 11 alone slowed the last passing D21 is 2
+  ticks at min (nominal 2), 10 at typ (nominal 5), 10 at max (nominal
+  7); min breaks at about 26 ns (the model's RU5 asks a tick of setup,
+  so it breaks at 25).  So D21 at 3 ticks among min's half-typical chips
+  is a mismatched set, not a fault of the model or of the board: the
+  mechanism is real, but it needs a fast request path beside a slower
+  PROM.  D43's setup is not modelled (`k555tm8.sv` takes D with no
+  setup at all).  The TI sheets ask 20 ns of data setup of an SN74LS175
+  (SDLS068A; hold 5, clear recovery 25, CLK->Q 13/16 typ, 25 max) and
+  10 ns of an SN74ALS175 (hold 0, clear recovery 6, CLK->Q 3..15 and
+  5..17).  So with a К555ТМ8 at D43, as Э3 has it, the 14.6 ns lead
+  misses the first edge and there is no early phase and no failure: at
+  min the model invents it.  With a КР1533ТМ8, as fitted boards carry
+  (Frolov's D43), the early phase is legal with 4.6 ns to spare, and
+  the address margin shrinks to about +3 ns with the faster CLK->Q
+  (rough: D31 and D73 are КР1533 there too).  None of this touches the
+  left edge of 640 x 200: that race is as open as above.  Still open
+  here: the model's CLR->Q is 1 tick
+  at every corner against the ALS161B's 8..24 ns; D31, D43 and D73 are
+  КР1533 on the boards but take К555 figures; RVK0 = 0 (address 120)
+  was not run.
+- *On hardware, 2026-12-27.*  The core on a DE10-Nano, ОСА's `DIR`
+  in 640 x 200, MiSTer's own screenshots with «D70.15» on GND and as
+  drawn (`docs/evidence/d70-left-edge`, pictures 11 and 12): 766
+  points differ, all in points 1..16 of each line, every one by the
+  same rule - the first point twice, the rest of the word a point
+  right, the 16th lost - and nothing from point 17 on.  The FPGA draws
+  what the simulation drew; a real board's screen is still the answer
+  that is missing.
+- *Other machines.*  The Spectrum clones shift pixels with the same
+  К555ИР16 and know its edge race from practice: an edge stripe cured by
+  picking older chips (89..90 slow, later ones and КР1533ИР16 "too
+  fast") or by a capacitor - on ZXM-Phoenix 12 pF with a К555ИР16 9004,
+  at least 47 pF with a 9108 (Mick, forum.tslabs.info, ZXM-Phoenix rev05,
+  2016; zx-pk.ru thread 19969).  The chip's speed spread by date code is
+  then real and wide; where that capacitor sits was not read.
+
+What the boards say against this: the owner's board has C70 bitten off
+and D70.15 on GND - someone fought this race on it; Frolov's has C70 and
+no patch, and by the model would need a PROM of ~20 ns.  Whether his
+board's 640 x 200 left edge was looked at closely (the first word one
+point late is a small thing on a TV) is a question for him.
+
 **The fit taken out; the race on the beam** (2026-11-14, -15).  The
 owner's rule: only Э3 is right, whatever his board's fixes; every rule
 of the model audited by where it came from
@@ -1163,8 +1326,10 @@ settles:
   КР1533ТМ2 at D47 (`netlist/fitted.csv`; 17 ns at most, delays.csv),
   and КР1533 at D43, D15, D31 too; the generated board takes К555's
   maximums there, `netlist/fitted-1991.csv` having no row for them (what
-  the 1991 run carries at D47 is not read).  The variant boards and their
-  runs: `build/streaks` (not kept).
+  the 1991 run carries at D47 is not read).  With the chips the
+  photographed boards carry, no request is lost at any corner (6b, "The
+  boards' own chips").  The variant boards and their runs:
+  `build/streaks` (not kept).
 - **The module's data lines see two drivers after a read: the circuit's
   own** (traced 2026-12-25).  In the same run (`test_exdisk.cpp`, the
   module in, the green wire on) the module's own data lines
@@ -1207,3 +1372,38 @@ models, tick for tick, with resets in the middle of an answer
 D80.5 back on Э3's net.  Built by Quartus the bridge costs 553 ALMs and
 no block memory (14 307 ALMs, 34 %; 1 643 857 bits as before), the
 master clock still met with 0.464 ns of setup slack.
+
+## The core's picture: sampled at the rise (hardware, 2026-12-27)
+
+On a DE10-Nano the core showed Saboteur 2's title and menu (320 x 200)
+with a one-point vertical stripe at the left edge of every cell whose
+colours differ from its left neighbour's, and the whole picture one
+point right of the emulator's.  Against the emulator's picture of the
+same screen, MiSTer's screenshot had 524 points wrong on the title and
+99 on the menu's picture, all at x mod 16 = 0.  The owner, who knew the
+machine, holds the emulator's picture right.  D70.15's switch (On GND,
+As drawn) changed nothing.
+
+Not the board's model: both register sets load each word together (the
+points' clock ВК2 6 ticks before the next ТС15 H rise, the attributes'
+ВК3 5, MODE ВК4 4).  But the points take a longer way to the DAC's
+inputs (D49's QD, D85, D39, then D63's select at 22 ns, against D63's
+data at 13.5 ns), so the new attributes stand there 3 ticks (25 ns)
+before the new point: the lead `docs/timing.md` ("Corners") already
+lists.  `ns4_video` took its sample at the ТС15 H rise, inside those 25
+ns: the old point in the new colours became a whole 67 ns point, and
+each point the one before it.  On the model the levels stand for ticks
+4..6 after the rise on the typical board, 0..4 at min, 2 at max.
+`ns4_video` now takes the syncs and the blanking at the rise, as before,
+and the levels 4 ticks after it (`LATE`).  The bench's camera votes over
+the point instead (`frame_grab.h`, since 2026-11-15); the module had
+been left sampling at the rise, and its test compared it with a camera
+sampling the same way, never with the emulator.  Now the core's frame is
+held to the emulator's picture of `vid320` and `vid640` sample for
+sample (`test_parts`, "the core shows ...": 4222 and 200 wrong before),
+at typ only - the core is built from it; min passes too, max loses the
+right edge's last point on 164 lines (its levels stand at tick 2 only).
+
+By the model the real board has the 25 ns too (the sheets' typical
+delays, no chip measured); the owner remembers no stripes, so on its
+monitor they did not show - an inference, not a measurement.
