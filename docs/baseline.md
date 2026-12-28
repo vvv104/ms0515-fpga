@@ -171,7 +171,28 @@ walk below).  On ms0515-software's `games.dsk` (ОСА's MON8SJ and its
 own DZ.SYS, SABOT2.DAT from block 218, not 183) the menu's picture came
 at 26.96 s: another handler and another place on the diskette.
 
-The rest of the first hour (items 4..8) is still to do.
+**Omega, the other systems, an hour, 2026-12-28**, the same core:
+
+- Item 4: `omega-ex.dsk` with the module in, ROM-B: `DIR`, `SET SL ON`,
+  a line typed, edited with the arrows and Backspace, taken, and called
+  back by the up arrow - all as on the emulator.  With the module out
+  the same diskette boots, and then no key is taken (F12, MiSTer's
+  own, still is): EX.SYS's installation check writes the module's
+  addresses, which without the green wire reach D9 and stop the
+  keyboard's baud clock - what the model showed (open item 1 of the
+  2026-11-05..06 walk).  Diskettes without EX.SYS (`games.dsk`,
+  `devel.dsk`) keep the keyboard with the module out.
+- Item 5: Mihin's OS-16SJ (`mihin.dsk`, ROM-B) boots and runs its
+  startup (AutoTeacher's menu), `DIR` answers; Rodionov's RT15SJ
+  (`rodionov.dsk`, ROM-A, which its terminal driver needs) boots past
+  its copy protection into ROSA Commander v1.3.
+- Item 8's hour: left in ROSA Commander for 59 minutes (MiSTer's own
+  clock between two screenshots), then BLUE.SAV copied to EE by the
+  commander; the image fetched from the card (eac1737f...9a17) holds EE
+  at block 767, byte for byte BLUE.SAV.  The screen was not watched in
+  between.
+
+Left of the first hour: item 6, the keyboard key by key.
 
 ## The walk of 2026-11-18..19
 
