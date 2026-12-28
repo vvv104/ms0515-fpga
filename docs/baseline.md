@@ -130,6 +130,24 @@ low-speed keyboard wants a hub.
   frames are the same.  The core on hardware draws what the model drew
   (6b) - which is the model's answer again, not a real board's.
 
+**The clock, 2026-12-28**, on the core of b4d91ce (SHA-256
+296d1310...4acf): `devel.dsk` booted with ROM-B, `TIME` typed twice, the
+second Enter a minute after the first by a stopwatch started on the
+first.  The system's clock counts frames, 50 a second, so the frame
+rate is the clock's gain:
+
+| «Frame rate» | `TIME` | System seconds in a minute | Expected |
+|---|---|---|---|
+| 72 Hz (the default, E3) | 00:01:53, 00:03:18 | 85 | 85.9 (262 lines, 13.97 ms a frame) |
+| 50 Hz | 00:07:22, 00:08:22 | 60 | 60 (312 lines, 20 ms) |
+
+Each reading drops its fraction of a second, so a difference is good to
+one second: 70.8 +- 0.8 Hz at the default, the 71.6 Hz of the model's
+262 lines; 50 Hz exactly.  This stands for item 2's unread video info.
+ОСА's clock does not run (`TIME` stays 00:00:00, in the emulator too);
+that its monitor leaves the timer's interrupt off is an inference, not
+read in its code.
+
 The rest of the first hour (items 4..8) is still to do.
 
 ## The walk of 2026-11-18..19
