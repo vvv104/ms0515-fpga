@@ -148,6 +148,18 @@ one second: 70.8 +- 0.8 Hz at the default, the 71.6 Hz of the model's
 that its monitor leaves the timer's interrupt off is an inference, not
 read in its code.
 
+**The RAM disk and a write, 2026-12-28** (item 8's module, item 7's
+write), the same core: «RAM disk module» on in the menu, `omega-ex.dsk`
+(Omega SJ(S) V05.04 with EX.SYS) booted with ROM-B, then
+`INIT/NOQUERY EX0:`, `COPY BIRDS.SAV EX0:`, `DIR EX0:` (BIRDS.SAV 26
+blocks, 982 free) and `COPY EX0:BIRDS.SAV DK:BIRDS2.SAV`.  The image
+fetched from the card over the console (SHA-256 the same on both
+sides, f662ec91...926a) lists BIRDS2.SAV at block 413, its directory
+whole (`ms0515-disk dir`); BIRDS2.SAV, BIRDS.SAV and ms0515-software's
+`software/games/BIRDS.SAV` are the same bytes (c6dde7f7...e69c).  The
+module's RAM kept a file whole on hardware, and the core wrote a new
+file into the card's image.
+
 The rest of the first hour (items 4..8) is still to do.
 
 ## The walk of 2026-11-18..19
