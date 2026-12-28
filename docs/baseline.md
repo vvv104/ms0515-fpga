@@ -192,7 +192,22 @@ at 26.96 s: another handler and another place on the diskette.
   at block 767, byte for byte BLUE.SAV.  The screen was not watched in
   between.
 
-Left of the first hour: item 6, the keyboard key by key.
+- Item 6, the keyboard (a Logitech MX Keys, ISO layout, through its
+  Unifying receiver), on Omega at the prompt, screenshots by MiSTer:
+  by character, ЛАТ, the digits, letters and signs of every row with and
+  without Shift come as their caps say - letters capital without ВР and
+  small with it (ФКС off), `$` and `^` drawn ¤ and ↑ by the machine's
+  font, `` ` `` giving ' (no backtick on the МС 7004) and with Shift ~
+  (the font's double stroke, the emulator's alike); РУС (right Alt) the
+  ЙЦУКЕН rows small, with Shift capital, where capital Ъ is KOI-7's 177
+  and rubs out the character before it; by position `]` is Ъ (`_`, with
+  ВР a rubout); CapsLock (ФКС) turns the Latin letters' case over;
+  Ctrl+U (СУ) kills the line; a key held repeats after a pause, the
+  click on the repeats only.  The ISO keyboard's extra key by the left
+  Shift is not in the core's table and gives nothing.  The МС 7004's
+  lamps are not seen in the core.
+
+The first hour is walked to its end; open: Manic Miner's diagonal.
 
 ## The walk of 2026-11-18..19
 
