@@ -5,6 +5,28 @@ the result, where the result is kept.  Nothing counts as passing that is
 not in this file with its run.  The walk before it is kept below as
 history.
 
+## The release v1.2, 2026-12-28
+
+`main` at 9aeca1c (pull request 7) and ee685ed on it, the emulator
+`../ms0515` at its `main`, 3db7428.  Since v1.1 `rtl/parts/` changed
+(ns4_video's sampling, the keyboard's table in a ROM and its keys held
+together, the drive's cell, ee685ed's `fits()`) and tests of the board
+were added, which asks for steps 4, 5 and 7 (`docs/map.md`, "When to
+run what").  `rtl` 9b3919a, `firmware` 9e44dc5, `boards` 2e0ee41;
+`netlist` defd912 and `kicad` 147795d are the release v1.0's: steps 1-3,
+6 and 8 not walked.  Logs in `build/v1.2`.
+
+| Step | State |
+|---|---|
+| 4. Chips and board, typical delays | pass, 85 of 85, 31.5 minutes; no compiler warning |
+| 5. The board at min and max | pass, 85 of 85 each, 24 minutes each, `MS0515_BOARD_SV` the corner's; `board.py`'s four inputs nothing drives, as Э3 draws them, and no other warning.  Before ee685ed the corner builds, compiling the keyboard's module whole, showed MSVC's C4805 in Verilator's code of `fits()` |
+| 7. The core | `ms0515.rbf` SHA-256 8fe34673...4de24, 25 minutes; 34 % of the ALMs (14 165 of 41 910), 29 % of the block memory; Setup Summary: every clock positive, the 120 MHz domain +0.587 ns, HDMI's 148.5 MHz +0.718 ns |
+| The core on a DE10-Nano | the same file on the card (SHA-256 read back the same), Omega booted, `DIR EX0:` and mixed text with capitals and signs typed by character at the owner's own pace: every character as typed |
+| The Gerbers, made again | from the release v1.0's boards and tools, untouched since |
+
+The release's files come from this walk: the commit the tag names
+changes nothing the core or the boards are made from.
+
 ## The release v1.1, 2026-12-25
 
 `main` at 5adee2e (pull request 4), the emulator `../ms0515` at its
